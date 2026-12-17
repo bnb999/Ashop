@@ -83,7 +83,7 @@
                             </a>
                         </div>
                         <div class="search-bar">
-                            <form method="post">
+                            <form method="get" action="productlist.php">
                                 <div class="search-bar-container">
                                     <select class="custom-select" name="category_name">
                                         <option value="all categories" data-display="All Categories">All Categories</option>
@@ -91,7 +91,7 @@
                                         <option value="best">Best</option>
                                         <option value="recent">Latest</option>
                                     </select>
-                                    <input type="text" class="form-control" placeholder="Search Here...">
+                                    <input type="text" class="form-control" placeholder="Rechercher un produit..." name="keyword">
                                     <div class="search-icon-container">
                                         <button class="search-icon" type="submit"> <i class="fa fa-search"></i>
                                         </button>

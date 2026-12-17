@@ -28,9 +28,9 @@ section.user-content .maincontainer .wrapper aside.flexquart  ul.list-group a:la
        border-bottom-left-radius: 7px;
  }
 .active{
-	border-color: #3167eb;
-	background-color: #3167eb;;
-	color: white;
+	border-color: #e6b000;
+	background-color: #ffc400;;
+	color: #111;
 }
 section.user-content .maincontainer .wrapper .main{
 	-webkit-box-flex:0;
@@ -176,7 +176,7 @@ time.text-muted i{
      line-height: 1.5;
 }
 article.card .card-body a.see-all {
-	border:1px solid #3167eb;
+	border:1px solid #e6b000;
 	padding: 8px 10px;
 	border-radius: 10px;
 	font-weight: 600;
@@ -184,6 +184,6 @@ article.card .card-body a.see-all {
 	text-align: left;
 }
 article.card .card-body a.see-all:hover {
-	color: #fff;
-	background-color: #3167eb;
+	color: #111;
+	background-color: #ffc400;
 }

@@ -42,6 +42,32 @@ if (isset($_GET['p'])) {
         $no_of_records_per_page = 10;
         $offset = ($pagenum-1) * $no_of_records_per_page;
 
+// Contrôle d'accès : un vendeur n'agit que sur ses propres produits, commandes et coupons.
+$owns = static function ($sql, $id) use ($db) {
+    $q = $db->prepare($sql);
+    $q->execute([':id' => (int)$id, ':me' => (int)$_SESSION['id']]);
+    return $q->fetch(PDO::FETCH_NUM);
+};
+$deny = static function () use (&$prodEditErrors) {
+    $_POST = [];
+    $prodEditErrors = "<div class='errors' role='alert'>Action non autorisée.</div>";
+};
+$ownProduct = 'SELECT 1 FROM products WHERE id = :id AND owner_id = :me';
+if ((isset($_POST['save']) && !$owns($ownProduct, $_POST['prod_id'] ?? 0))
+    || (isset($_POST['delete']) && !$owns($ownProduct, $_POST['productID'] ?? 0))) {
+    $deny();
+}
+if (isset($_POST['hold']) || isset($_POST['failed']) || isset($_POST['refunded']) || isset($_POST['processing'])) {
+    // Le statut est partagé par toute la commande : toutes les lignes doivent être à ce vendeur.
+    $count = $owns('SELECT COUNT(*), SUM(p.owner_id = :me) FROM orders_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = :id', $_POST['orderID'] ?? 0);
+    if (!$count || !$count[0] || (int)$count[0] !== (int)$count[1]) $deny();
+}
+if (isset($_POST['save_coupon_changes'])
+    && (!$owns('SELECT 1 FROM coupons c JOIN products p ON p.id = c.product_id WHERE c.id = :id AND p.owner_id = :me', $_POST['coupon_id'] ?? 0)
+        || !$owns($ownProduct, $_POST['product_name'] ?? 0))) {
+    $deny();
+}
+
 if (isset($_POST['save']))
 {
 

@@ -8,8 +8,8 @@
         try {
             $prod_id = $_POST['prod_id'];
             $stockValue = $_POST['stock-value'];
-            $stmt = $db->prepare("UPDATE products SET quantity='".$stockValue."' WHERE id='".$prod_id."'");
-            $stmt->execute();
+            $stmt = $db->prepare('UPDATE products SET quantity = ? WHERE id = ? AND owner_id = ?');
+            $stmt->execute([max(0, (int)$stockValue), (int)$prod_id, (int)$_SESSION['id']]);
             echo "<meta http-equiv='refresh' content='0'>";
         } catch (PDOException $e) {
             echo "Error: " . $e->getMessage();

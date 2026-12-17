@@ -762,8 +762,8 @@
         width: 50%;
         height: 100%;
         border-bottom: 1px solid #e6ebee;
-        background: #3167eb;
-        color: #fff;
+        background: #ffc400;
+        color: #111;
         border: none;
     }
 
@@ -937,8 +937,8 @@
     }
 
     .owl-theme .owl-nav [class*="owl-"] {
-        background: #3167eb none repeat scroll 0 0 !important;
-        color: #fff !important;
+        background: #ffc400 none repeat scroll 0 0 !important;
+        color: #111 !important;
     }
 
     .owl-dots {

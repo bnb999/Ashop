@@ -1,153 +1,72 @@
-<?php include 'includes/session.php';
-require_once '../includes/marketplace.php';
-$categoryFilter = filter_input(INPUT_GET, 'category', FILTER_VALIDATE_INT);
-?>
-<?php include 'includes/header-admin.php'; ?>
-<body>
-<div>
- <?php include 'includes/sidebar.php';?>
-  <div class="content">
-        <?php
-            include 'includes/topbar.php';
-      ?>
-      <main class="main-content">
-        <div class="main-content">
+<?php
+include 'includes/session.php';
+require_once 'includes/layout.php';
+include 'includes/slugify.php';
 
-    <!-- Main content -->
-              <?php
-               if(isset($_SESSION['error'])){
-          echo "
-            <div style=\"background-color: #dd4b39;color: #fff;padding: 15px;margin-bottom: 20px;border: 1px solid transparent;border-radius: 3px;font-size: .8em;\" class=\"modal-error\">
-              <button type=\"button\" class=\"close\" data-dismiss=\"alert\" aria-hidden=\"true\">×</button>
-              <h4 style=\"padding: 5px;font-size: 1.3em;\"><i class=\"icon fa fa-warning\"></i> Error!</h4>
-              ".$_SESSION['error']."
-            </div>";
-          unset($_SESSION['error']);
+$hasQty = has_column('products', 'quantity');
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf();
+    $id = (int)($_POST['id'] ?? 0);
+    try {
+        if (($_POST['action'] ?? '') === 'delete') {
+            db()->prepare('DELETE FROM products WHERE id = ?')->execute([$id]);
+            flash('ok', 'Produit supprimé.');
+        } else {
+            $name = trim($_POST['name'] ?? '');
+            $price = $_POST['price'] ?? '';
+            if ($name === '' || !is_numeric($price) || $price < 0) throw new RuntimeException('Nom et prix valides requis.');
+            $data = ['name' => $name, 'price' => $price, 'category_id' => (int)($_POST['category_id'] ?? 0), 'description' => $_POST['description'] ?? ''];
+            if ($hasQty) $data['quantity'] = max(0, (int)($_POST['quantity'] ?? 0));
+            if (!empty($_FILES['photo']['name'])) {
+                $file = save_image($_FILES['photo'], __DIR__ . '/../images/items');
+                if (!$file) throw new RuntimeException('Photo invalide (5 Mo maximum).');
+                $data['photo'] = $file;
+            }
+            if ($id) {
+                $set = implode(', ', array_map(fn($k) => "`$k` = :$k", array_keys($data)));
+                db()->prepare("UPDATE products SET $set WHERE id = :id")->execute($data + ['id' => $id]);
+            } else {
+                $data['slug'] = slugify($name) . '-' . random_int(1000, 9999);
+                // Valeurs attendues par la boutique.
+                foreach (['weight' => 'N/A', 'dimensions' => 'N/A', 'colors' => '', 'model' => '', 'owner_id' => (int)$admin['id'], 'date_view' => date('Y-m-d'), 'counter' => 0, 'sold_cmp' => 0, 'total_rating' => 0, 'publication_date' => date('Y-m-d H:i:s'), 'photo' => ''] as $k => $v) {
+                    if (has_column('products', $k) && !isset($data[$k])) $data[$k] = $v;
+                }
+                db()->prepare('INSERT INTO products (' . implode(', ', array_keys($data)) . ') VALUES (:' . implode(', :', array_keys($data)) . ')')->execute($data);
+            }
+            flash('ok', 'Produit enregistré.');
         }
-                if(isset($_SESSION['success'])){
-                        echo"<div class=\"modal-succes\" style=\"background-color: #00a65a !important;font-size: .7em; color: #fff !important; border-color: #008d4c; border-radius: 3px;padding-right: 35px;padding:  15px;margin-bottom: 20px;border: 1px solid transparent;\">
-                            <button style='color: #000;position: relative;top: -2px;float: right;font-size: 21px;font-weight: 700;line-height: 1;right: -5px;opacity: .2;'type=\"button\" class=\"close\" data-dismiss=\"alert\" aria-hidden=\"true\">×</button>
-                            <h4 style='font-weight: 600;margin-right: 10px;    font-size: 1.4em;padding: 0 0 10px 0;'><i class=\"icon fa fa-check\"></i> Success!</h4>".$_SESSION['success'].
-                            "</div>";
-                        unset($_SESSION['success']);
-                    }
-                ?>
-         
-                
-              <div class="user-show">
-                <div class="container">
-                    <div class="head  head-prod">
-                      <a onclick="addnewprod()" data-toggle="modal"  id="addproduct"><i class="fa fa-plus"></i> New</a>
-                      <div class="pull-right" style="margin-right: -16px">
-                        <form class="form-inline">
-                          <div class="form-group">
-                            <label>Category: </label>
-                            <select class="form-control input-sm" id="select_category">
-                              <option value="0">ALL</option>
-                              <?php
-                                $conn = $pdo->open();
+    } catch (RuntimeException $e) {
+        if ($e instanceof PDOException) { error_log($e->getMessage()); flash('err', 'Erreur de base de données : action non effectuée.'); }
+        else flash('err', $e->getMessage());
+    }
+    redirect('product.php');
+}
 
-                                $stmt = $conn->prepare("SELECT * FROM category");
-                                $stmt->execute();
-
-                                foreach($stmt as $crow){
-                                  $selected = ($crow['id'] == $catid) ? 'selected' : ''; 
-                                  echo "
-                                    <option value='".$crow['id']."' ".$selected.">".$crow['name']."</option>
-                                  ";
-                                }
-
-                                $pdo->close();
-                              ?>
-                            </select>
-                          </div>
-                        </form>
-                      </div>
-                    </div>
-                    <div class="row flex"> 
-                        <div class="dataTables_length" id="example1_length">
-                            <label>Show 
-                                <select name="example1_length" aria-controls="example1">
-                                    <option value="10">10</option>
-                                    <option value="25">25</option>
-                                    <option value="50">50</option>
-                                    <option value="100">100</option>
-                                </select> 
-                            </label>
-                        </div>
-                        <div class="forserach" style="padding: 0 10px;">
-                            <div id="example1_filter" class="dataTables_filter">
-                                <label>Search:
-                                    <input type="search" class="form-control input-sm" placeholder="" aria-controls="example1">
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="content-box">
-                      <table id="example1" class="table table-bordered">
-                        <thead>
-                          <th>Name</th>
-                          <th>Photo</th>
-                          <th>Description</th>
-                          <th>Price</th>
-                          <th>Views Today</th>
-                          <th>Tools</th>
-                        </thead>
-                        <tbody>
-                          <?php
-                            $conn = $pdo->open();
-
-                            try{
-                              $now = date('Y-m-d');
-                              if ($categoryFilter) {
-                                $stmt = $conn->prepare('SELECT * FROM products WHERE category_id = :category_id ORDER BY id DESC');
-                                $stmt->execute(['category_id' => $categoryFilter]);
-                              } else {
-                                $stmt = $conn->query('SELECT * FROM products ORDER BY id DESC');
-                              }
-                              foreach($stmt as $row){
-                                $image = (!empty($row['photo'])) ? '../images/'.$row['photo'] : '../images/noimage.jpg';
-                                $counter = ($row['date_view'] == $now) ? $row['counter'] : 0;
-                                echo "
-                                  <tr>
-                                    <td class='text'>".$row['name']."</td>
-                                    <td class='flex'>
-                                      <img src='".$image."' height='30px' width='30px'>
-                                      <span class='pull-right'><a onClick=\"edphot('".$row['id']."','".$row['name']."')\" class='photo' data-toggle='modal' ><i class='fa fa-edit'></i></a></span>
-                                    </td>
-                                    <td class='view'><a onClick=\"descr('".$row['name']."','".$row['description']."')\" data-toggle='modal'  data-id='".$row['id']."'><i class='fa fa-search'></i> View</a></td>
-                                    <td class='text'>".format_dzd($row['price'])."</td>
-                                    <td class='text'>".$counter."</td>
-                                    <td class='tools'>
-                                      <button onClick=\"edprod('".$row['id']."','".$row['name']."','".$row['category_id']."','".$row['price']."','".$row['description']."')\" ><i class='fa fa-edit'></i> Edit</button>
-                                      <button onClick=\"delproduct('".$row['id']."','".$row['name']."')\"><i class='fa fa-trash'></i> Delete</button>
-                                    </td>
-                                  </tr>
-                                ";
-                              }
-                            }
-                            catch(PDOException $e){
-                              echo $e->getMessage();
-                            }
-
-                            $pdo->close();
-                          ?>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-        
-          </div>
-    </main>
-    </div>
+$cats = rows('SELECT * FROM category ORDER BY name');
+$catNames = array_column($cats, 'name', 'id');
+$list = rows('SELECT p.*, (SELECT AVG(rating) FROM review r WHERE r.product_id = p.id) avg_rating,
+    (SELECT COUNT(*) FROM review r WHERE r.product_id = p.id) reviews,
+    (SELECT COALESCE(SUM(oi.quantity),0) FROM orders_items oi JOIN placed_orders po ON po.order_id = oi.order_id WHERE oi.product_id = p.id AND po.order_status = 4) sold
+    FROM products p ORDER BY p.id DESC');
+admin_header('Produits', 'products');
+?>
+<div class="card">
+  <div class="bar"><input type="search" placeholder="Rechercher un produit" data-filter="#products"><button class="btn" data-open="edit" data-fill='{"id":"0","quantity":"1"}'>+ Nouveau produit</button></div>
+  <div class="scroll"><table id="products"><thead><tr><th>Photo</th><th>Nom</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th>Vendus</th><th>Note</th><th>Actions</th></tr></thead><tbody>
+  <?php foreach ($list as $p): $fill = array_intersect_key($p, array_flip(['id','name','price','category_id','description','quantity'])); ?>
+    <tr><td><img class="thumb" src="<?= h(!empty($p['photo']) ? '../images/items/' . rawurlencode($p['photo']) : '../images/Logo.png') ?>" alt=""></td>
+      <td><?= h($p['name']) ?></td><td><?= h($catNames[$p['category_id']] ?? '—') ?></td><td><?= h(format_dzd($p['price'])) ?></td>
+      <td><?= $hasQty ? (int)$p['quantity'] : '—' ?></td><td><?= (int)$p['sold'] ?></td>
+      <td><?= stars($p['avg_rating']) ?> <small>(<?= (int)$p['reviews'] ?>)</small></td>
+      <td><div class="acts"><button class="btn" data-open="edit" data-fill='<?= h(json_encode($fill)) ?>'>Modifier</button>
+        <form method="post" data-confirm="Supprimer ce produit ?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><button class="btn red" name="action" value="delete">Supprimer</button></form></div></td></tr>
+  <?php endforeach; ?></tbody></table></div>
 </div>
-    <?php include "includes/product_modal.php"?>
-    
-    
-    <script type="text/javascript" src="js/admin.js"></script>
-    <script type="text/javascript" src="js/dist/Chart.js"></script>
-    <script src="js/jquery-3.4.1.min.js"></script>
-    <?php include "includes/user.php"?>
-
-</body>
+<dialog id="edit"><form method="post" enctype="multipart/form-data"><h2>Produit</h2><?= csrf_field() ?><input type="hidden" name="id">
+  <label>Nom<input name="name" required></label><label>Prix (DA)<input type="number" step="0.01" min="0" name="price" required></label>
+  <label>Catégorie<select name="category_id"><?php foreach ($cats as $c): ?><option value="<?= (int)$c['id'] ?>"><?= h($c['name']) ?></option><?php endforeach; ?></select></label>
+  <?php if ($hasQty): ?><label>Stock<input type="number" min="0" name="quantity"></label><?php endif; ?>
+  <label>Description<textarea name="description" rows="4"></textarea></label>
+  <label>Photo (facultatif)<input type="file" name="photo" accept="image/*"></label>
+  <button class="btn">Enregistrer</button> <button type="button" class="btn dark" data-close>Annuler</button></form></dialog>
+<?php admin_footer(); ?>

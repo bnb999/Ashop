@@ -158,7 +158,7 @@
                                         <p class="product-name"><a href="../product.php?product='.$row['slug'].'">'.$row['name'].'</a></p>
                                         <p class="product-des">'. $row['description'].'</p>
                                     </td>
-                                    <td class="prix" data-title="Price"><span>$'.$row['price'].'<span class="unit-price"></span></span>
+                                    <td class="prix" data-title="Price"><span>'.$row['price'].' دج<span class="unit-price"></span></span>
                                     </td>
                                     <td class="prix" data-title="Quantity">
                                         <span>'.$row['oq'].'</span>
@@ -210,7 +210,7 @@
                                         <p class="product-name"><a href="../product.php?product='.$row['slug'].'">'. $row['name'].'</a></p>
                                         <p class="product-des">'. $row['description'].'</p>
                                     </td>
-                                    <td class="prix" data-title="Price"><span>$'.$row['price'].'<span class="unit-price"></span></span>
+                                    <td class="prix" data-title="Price"><span>'.$row['price'].' دج<span class="unit-price"></span></span>
                                     </td>
                                     <td class="prix" data-title="Quantity">
                                         <span>'.$row['cq'].'</span>
@@ -664,7 +664,7 @@
                                         <p class="product-name"><a href="../product.php?product='. $row['slug'].'">'.$row['name']. '</a></p>
                                         <p class="product-des">'.$row['description'].'</p>
                                     </td>
-                                    <td class="prix" data-title="Price"><span>$'. $row['price'].'<span class="unit-price"></span></span>
+                                    <td class="prix" data-title="Price"><span>'.$row['price'].' دج<span class="unit-price"></span></span>
                                     </td>
                                     <td class="stock-status" data-title="Status">
                                         <span>In Stock</span>

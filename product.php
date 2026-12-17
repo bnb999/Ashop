@@ -1,4 +1,5 @@
 <?php
+    require_once __DIR__ . '/includes/stars.php';
     include "includes/session.php";
    if (isset($_GET['product'])) {
     $slug=$_GET['product'];
@@ -189,23 +190,14 @@
                              </div>
                      
                             <div class="rating-wrap">
-                                <ul class="rating-stars">
-                                    <li style="width:<?php echo $ratingPercent; ?>%" class="stars-active product-rating-stars">
-                                        <?php for ($i=0; $i<5; $i++): ?><i class="fa fa-star"></i><?php endfor; ?>
-                                    </li>
-                                    <li>
-                                        <i class="fa fa-star"></i> <i class="fa fa-star"></i>
-                                        <i class="fa fa-star"></i> <i class="fa fa-star"></i>
-                                        <i class="fa fa-star"></i>
-                                    </li>
-                                </ul>
+                                <?php echo site_stars($averageRating, 'product-rating-stars'); ?>
                                 <small class="label-rating text-muted"><span class="average-rating"><?php echo number_format($averageRating, 1); ?></span>/5 — <span class="nbreview"><?php echo $nbreview; ?></span> avis</small>
                                 <small class="label-rating text-success"> <i class="fa fa-clipboard-check"></i> <?php 
                                         echo $nborders?> ORDERS </small>
                             </div>
 
                             <div class="mb-3">
-                                <var class="price h4"><?php echo '$'. number_format($product['price'], 2); ?></var>
+                                <var class="price h4"><?php echo number_format($product['price'], 2) . ' دج'; ?></var>
                             </div>
                             <div class="seperator-line"></div>
                             <h3>Description </h3><br>
@@ -500,24 +492,8 @@
                                     <a href='product.php?product=".$row['slug']."'>".$row['name']."</a>
                                                                     </h3>
                                     <div class='product-price-rating'>
-                                        <span title='Price'>$".number_format($row['price'], 2)."</span>
-                                        <ul title='Rating'>
-                                            <li class='stars-active' style='width:".(round((float)$row['average_rating'], 1) * 20)."%'>";
-
-                                            for ($i=1;$i<=5;$i++){
-                                                echo "<i class='fa fa-star'></i>\n";
-                                            }
-                                                
-
-                                            echo "</li>
-                                            <li>
-                                                <i class='fa fa-star'></i>
-                                                <i class='fa fa-star'></i>
-                                                <i class='fa fa-star'></i>
-                                                <i class='fa fa-star'></i>
-                                                <i class='fa fa-star'></i>
-                                            </li>
-                                        </ul>
+                                        <span title='Price'>".number_format($row['price'], 2)." دج</span>
+                                        ".site_stars($row['average_rating'])."
                                         <small>".number_format((float)$row['average_rating'], 1)."/5 (".(int)$row['review_count']." avis)</small>
                                     </div>
                                 </div>

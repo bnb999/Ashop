@@ -2,42 +2,20 @@
 
 include 'includes/connect.php';
 
-if($_SERVER['REQUEST_METHOD'] == 'POST') {
-    
-    $name = $_POST['name'];
-    $subject = $_POST['subject'];
-    $email = $_POST['email'];
-    $phone = $_POST['phone'];
-    $message = $_POST['message'];
-    
-    $sql = "INSERT INTO contact(name,subject,email,phone,message) VALUES(:name,:subject,:email,:phone,:message)";
-    $query = $db->prepare($sql);
-    
-    $query->bindParam(':name',$name,PDO::PARAM_STR);
-    $query->bindParam(':subject',$subject,PDO::PARAM_STR);
-    $query->bindParam(':email',$email,PDO::PARAM_STR);
-    $query->bindParam(':phone',$phone,PDO::PARAM_STR);
-    $query->bindParam(':message',$message,PDO::PARAM_STR);
-    
-    $query->execute();
-    
-    $to = 'gikiy98087@emailhost99.com';
-	$ms = '';
-	$headers = "From : " . $email;
-	
-    $headers .= ' From:shopmeextest Contact Form <'.$email.'>';
-    $ms.="<html></body><div>
-    <div><b>Name:</b> $name,</div>
-    <div><b>Subject:</b> $subject,</div>
-    <div><b>Phone Number:</b> $phone,</div>
-    <div><b>Email:</b> $email,</div>";
-    $ms.="<div style='padding-top:8px;'><b>Message: </b>$message</div></div></body></html>";
-	
-	if (mail($to, $subject, $ms, $headers)) {
-		echo "<script>alert('Your info submitted successfully.');</script>";
-	} else {
-	    echo "<script>alert('Something went wrong. Please try again');</script>";
-	}
+$notice = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $data = [];
+    foreach (['name', 'subject', 'email', 'phone', 'message'] as $field) {
+        $data[$field] = trim($_POST[$field] ?? '');
+    }
+    if ($data['name'] === '' || $data['message'] === '' || !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+        $notice = 'Vérifiez le nom, l’e-mail et le message.';
+    } else {
+        // Les messages arrivent dans le dashboard admin (page Messages).
+        $db->prepare('INSERT INTO contact(name,subject,email,phone,message) VALUES(:name,:subject,:email,:phone,:message)')->execute($data);
+        $notice = 'Votre message a bien été envoyé.';
+    }
+    echo '<script>alert(' . json_encode($notice) . ');</script>';
 }
 
 ?>
@@ -117,7 +95,7 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
                         </div>
 
                         <div class="search-bar">
-                            <form method="post">
+                            <form method="get" action="productlist.php">
                                 <div class="search-bar-container">
                                     <select class="custom-select" name="category_name">
                                         <option value="all categories" data-display="All Categories">All Categories</option>
@@ -125,7 +103,7 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
                                         <option value="best">Best</option>
                                         <option value="recent">Latest</option>
                                     </select>
-                                    <input type="text" class="form-control" placeholder="Search Here...">
+                                    <input type="text" class="form-control" placeholder="Rechercher un produit..." name="keyword">
                                     <div class="search-icon-container">
                                         <button class="search-icon" type="submit">
                                             <i class="fa fa-search"></i>

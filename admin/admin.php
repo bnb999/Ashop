@@ -1,119 +1,105 @@
 <?php
 include 'includes/session.php';
-require_once '../includes/marketplace.php';
+require_once 'includes/layout.php';
 
-$commissionPercent = 5.0;
-$stats = ['buyers' => 0, 'sellers' => 0, 'products' => 0, 'orders' => 0, 'gross' => 0.0, 'commission' => 0.0, 'suspended' => 0];
-$wilayas = algeria_wilayas();
-$wilayaStats = [];
-foreach ($wilayas as $code => $name) {
-    $wilayaStats[$code] = ['name' => $name, 'buyers' => 0, 'orders' => 0, 'gross' => 0.0, 'commission' => 0.0];
-}
-$monthlyStats = [];
-$recentOrders = [];
-$migrationReady = false;
+$commission = get_marketplace_commission(db());
+$snap = has_column('orders_items', 'commission_amount') && has_column('orders_items', 'unit_price');
+$price = $snap ? 'COALESCE(oi.unit_price, p.price)' : 'p.price';
+$fee = $snap ? 'oi.commission_amount' : '0';
+$hasWilaya = has_column('placed_orders', 'billing_wilaya_code');
+$done = "FROM placed_orders po JOIN orders_items oi ON oi.order_id = po.order_id JOIN products p ON p.id = oi.product_id WHERE po.order_status = 4";
 
-$conn = $pdo->open();
-try {
-    $commissionPercent = get_marketplace_commission($conn);
-    $stats['products'] = (int)$conn->query('SELECT COUNT(*) FROM products')->fetchColumn();
-    $roles = $conn->query('SELECT SUM(type IN (3,4)) AS buyers, SUM(type IN (2,4)) AS sellers FROM users')->fetch(PDO::FETCH_ASSOC);
-    $stats['buyers'] = (int)($roles['buyers'] ?? 0);
-    $stats['sellers'] = (int)($roles['sellers'] ?? 0);
-    $userColumns = $conn->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
-    $orderColumns = $conn->query('SHOW COLUMNS FROM placed_orders')->fetchAll(PDO::FETCH_COLUMN);
-    $itemColumns = $conn->query('SHOW COLUMNS FROM orders_items')->fetchAll(PDO::FETCH_COLUMN);
-    $migrationReady = in_array('is_suspended', $userColumns, true)
-        && in_array('buyer_id', $orderColumns, true)
-        && in_array('billing_wilaya_code', $orderColumns, true)
-        && in_array('commission_amount', $itemColumns, true)
-        && in_array('unit_price', $itemColumns, true);
+$t = rows("SELECT COUNT(DISTINCT po.order_id) orders, COALESCE(SUM($price * oi.quantity),0) gross, COALESCE(SUM($fee),0) commission $done")[0];
+$users = rows('SELECT COUNT(*) total, COALESCE(SUM(type IN (3,4)),0) buyers, COALESCE(SUM(type IN (2,4)),0) sellers FROM users')[0];
+$products = (int)val('SELECT COUNT(*) FROM products');
+$review = rows('SELECT COUNT(*) total, COALESCE(AVG(rating),0) avg FROM review')[0];
+$pending = (int)val('SELECT COUNT(*) FROM placed_orders WHERE order_status = 1');
+$monthly = rows("SELECT DATE_FORMAT(po.order_date,'%Y-%m') m, SUM($price * oi.quantity) gross, SUM($fee) commission $done AND po.order_date >= DATE_SUB(CURDATE(), INTERVAL 5 MONTH) GROUP BY m ORDER BY m");
+$dist = array_fill(1, 5, 0);
+foreach (rows('SELECT ROUND(rating) r, COUNT(*) n FROM review GROUP BY ROUND(rating)') as $r) if (isset($dist[(int)$r['r']])) $dist[(int)$r['r']] = (int)$r['n'];
+$topSold = rows("SELECT p.name, SUM(oi.quantity) qty, SUM($price * oi.quantity) gross $done GROUP BY p.id, p.name ORDER BY qty DESC LIMIT 5");
+$topRated = rows('SELECT p.name, AVG(r.rating) avg, COUNT(*) n FROM review r JOIN products p ON p.id = r.product_id GROUP BY p.id, p.name ORDER BY avg DESC, n DESC LIMIT 5');
+$lowStock = has_column('products', 'quantity') ? rows('SELECT name, quantity FROM products WHERE quantity <= 3 ORDER BY quantity, name LIMIT 8') : [];
 
-    if ($migrationReady) {
-        $stats['suspended'] = (int)$conn->query('SELECT COUNT(*) FROM users WHERE is_suspended = 1')->fetchColumn();
-        $totals = $conn->query("SELECT COUNT(DISTINCT po.order_id) AS orders,
-            COALESCE(SUM(COALESCE(oi.unit_price,p.price) * oi.quantity),0) AS gross,
-            COALESCE(SUM(oi.commission_amount),0) AS commission
-            FROM placed_orders po JOIN orders_items oi ON oi.order_id=po.order_id
-            JOIN products p ON p.id=oi.product_id WHERE po.order_status=4")->fetch(PDO::FETCH_ASSOC);
-        $stats['orders'] = (int)$totals['orders'];
-        $stats['gross'] = (float)$totals['gross'];
-        $stats['commission'] = (float)$totals['commission'];
-
-        $rows = $conn->query("SELECT po.billing_wilaya_code AS code,
-            COUNT(DISTINCT po.buyer_id) AS buyers, COUNT(DISTINCT po.order_id) AS orders,
-            COALESCE(SUM(COALESCE(oi.unit_price,p.price)*oi.quantity),0) AS gross,
-            COALESCE(SUM(oi.commission_amount),0) AS commission
-            FROM placed_orders po JOIN orders_items oi ON oi.order_id=po.order_id
-            JOIN products p ON p.id=oi.product_id WHERE po.order_status=4 AND po.billing_wilaya_code IS NOT NULL
-            GROUP BY po.billing_wilaya_code")->fetchAll(PDO::FETCH_ASSOC);
-        foreach ($rows as $row) {
-            $code = str_pad((string)$row['code'], 2, '0', STR_PAD_LEFT);
-            if (isset($wilayaStats[$code])) {
-                $wilayaStats[$code] = array_merge($wilayaStats[$code], [
-                    'buyers' => (int)$row['buyers'], 'orders' => (int)$row['orders'],
-                    'gross' => (float)$row['gross'], 'commission' => (float)$row['commission'],
-                ]);
-            }
-        }
-        $monthlyStats = $conn->query("SELECT DATE_FORMAT(po.order_date,'%Y-%m') AS month_key,
-            COALESCE(SUM(COALESCE(oi.unit_price,p.price)*oi.quantity),0) AS gross,
-            COALESCE(SUM(oi.commission_amount),0) AS commission
-            FROM placed_orders po JOIN orders_items oi ON oi.order_id=po.order_id
-            JOIN products p ON p.id=oi.product_id WHERE po.order_status=4
-            AND po.order_date>=DATE_SUB(CURDATE(), INTERVAL 5 MONTH)
-            GROUP BY month_key ORDER BY month_key")->fetchAll(PDO::FETCH_ASSOC);
-        $recentOrders = $conn->query("SELECT po.order_id,po.order_date,po.order_name,po.order_status,po.yalidine_tracking_code,
-            COALESCE(SUM(COALESCE(oi.unit_price,p.price)*oi.quantity),0) AS gross,
-            COALESCE(SUM(oi.commission_amount),0) AS commission
-            FROM placed_orders po LEFT JOIN orders_items oi ON oi.order_id=po.order_id
-            LEFT JOIN products p ON p.id=oi.product_id GROUP BY po.order_id ORDER BY po.order_date DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
-    } else {
-        $_SESSION['dashboard_migration_notice'] = true;
+$names = algeria_wilayas();
+$w = [];
+foreach ($names as $code => $name) $w[$code] = ['name' => $name, 'users' => 0, 'orders' => 0, 'gross' => 0, 'commission' => 0];
+if (has_column('users', 'wilaya_code')) {
+    foreach (rows('SELECT wilaya_code c, COUNT(*) n FROM users WHERE wilaya_code IS NOT NULL GROUP BY wilaya_code') as $r) {
+        $c = str_pad($r['c'], 2, '0', STR_PAD_LEFT);
+        if (isset($w[$c])) $w[$c]['users'] = (int)$r['n'];
     }
-} catch (PDOException $e) {
-    error_log($e->getMessage());
-    $_SESSION['dashboard_migration_notice'] = true;
 }
-$pdo->close();
-$sortedWilayas = array_values($wilayaStats);
-usort($sortedWilayas, static function ($a, $b) { return $b['orders'] <=> $a['orders']; });
-include 'includes/header-admin.php';
+if ($hasWilaya) {
+    foreach (rows("SELECT po.billing_wilaya_code c, COUNT(DISTINCT po.order_id) orders, SUM($price * oi.quantity) gross, SUM($fee) commission $done AND po.billing_wilaya_code IS NOT NULL GROUP BY po.billing_wilaya_code") as $r) {
+        $c = str_pad($r['c'], 2, '0', STR_PAD_LEFT);
+        if (isset($w[$c])) $w[$c] = array_merge($w[$c], ['orders' => (int)$r['orders'], 'gross' => (float)$r['gross'], 'commission' => (float)$r['commission']]);
+    }
+}
+$map = json_decode(file_get_contents(__DIR__ . '/includes/algeria_map.json'), true);
+$max = max(1, max(array_column($w, 'orders')));
+$color = function ($n) use ($max) {
+    if (!$n) return '#34343a';
+    $r = $n / $max;
+    return $r > .66 ? '#ff5a1f' : ($r > .33 ? '#ff9f1c' : ($r > .12 ? '#ffc400' : '#ffe58a'));
+};
+$top = $w;
+uasort($top, fn($a, $b) => [$b['orders'], $b['users']] <=> [$a['orders'], $a['users']]);
+
+admin_header('Tableau de bord', 'admin');
+if (!$snap || !$hasWilaya) echo '<div class="flash">Exécutez la migration <b>002</b> pour les commissions et les statistiques par wilaya.</div>';
 ?>
-<style>
-.market-dashboard{max-width:1500px;margin:0 auto;padding:24px;color:#172033}.market-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.market-heading h1{margin:0}.market-actions{display:flex;gap:10px;flex-wrap:wrap}.market-actions a,.market-btn{background:#172033;color:#fff;padding:10px 14px;border:0;border-radius:9px;text-decoration:none;cursor:pointer}.market-notice{margin:12px 0;padding:14px 18px;border-radius:10px;background:#fff2cf;color:#654b00}.market-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}.market-kpi,.market-panel{background:#fff;border:1px solid #e8edf3;border-radius:15px;padding:18px;box-shadow:0 6px 20px #1720330b}.market-kpi span,.market-kpi small{display:block;color:#64748b}.market-kpi strong{display:block;font-size:clamp(20px,2vw,29px);margin:7px 0;color:#14213d}.market-kpi small{font-size:12px}.market-note{color:#64748b;font-size:12px;line-height:1.55}.market-panels{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(320px,.7fr);gap:16px;margin-top:18px}.market-panel h2{font-size:19px;margin:0 0 15px}.wilaya-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.wilaya-tile{min-height:64px;border:1px solid #dfe6ef;border-radius:8px;padding:7px;background:#edf2f7;font-size:11px;color:#172033}.wilaya-tile strong,.wilaya-tile span{display:block}.wilaya-tile span{margin-top:3px;color:#46556a}.wilaya-list{max-height:430px;overflow:auto}.wilaya-row{padding:9px 0;border-bottom:1px solid #edf1f5}.wilaya-row div{display:flex;justify-content:space-between;gap:8px}.wilaya-row span,.wilaya-row small{color:#64748b;font-size:12px}.wilaya-progress{height:5px;margin:6px 0;background:#e6edf5;border-radius:5px;overflow:hidden}.wilaya-progress span{display:block;height:100%;background:#e2aa00}.market-table-wrap{overflow:auto}.market-table{border-collapse:collapse;width:100%;min-width:790px}.market-table th,.market-table td{padding:10px;border-bottom:1px solid #edf1f5;text-align:left;white-space:nowrap}.market-table th{color:#64748b;font-size:12px}.market-form{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center}.market-form input,.market-form select{min-width:0;padding:8px;border:1px solid #cbd5e1;border-radius:7px}.market-form button{grid-column:1/-1;background:#172033;color:#fff;border:0;border-radius:7px;padding:8px;cursor:pointer}.market-lower{display:grid;grid-template-columns:.75fr 1.25fr;gap:16px;margin-top:16px}.market-map-note{font-size:12px;color:#64748b}@media(max-width:1050px){.market-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.market-panels,.market-lower{grid-template-columns:1fr}.wilaya-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}@media(max-width:640px){.market-dashboard{padding:14px}.market-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.market-kpi,.market-panel{padding:13px}.wilaya-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.market-heading{align-items:flex-start;flex-direction:column}}
-</style>
-<div class="market-dashboard">
-    <header class="market-heading"><div><h1>Dashboard ShopMeex</h1><p>Marketplace algérienne · chiffres en DZD</p></div><nav class="market-actions"><a href="user.php">Utilisateurs</a><a href="product.php">Produits</a><a href="reviews.php">Avis</a></nav></header>
-    <?php if (!$migrationReady): ?><div class="market-notice">Les compteurs de wilaya, suspensions, commissions enregistrées et suivi Yalidine sont prêts après l’exécution de <strong>database/migrations/002_algeria_marketplace.sql</strong>. Les autres indicateurs restent disponibles.</div><?php endif; ?>
-    <section class="market-kpis">
-        <article class="market-kpi"><span>Volume commandes terminées</span><strong><?php echo format_dzd($stats['gross']); ?></strong><small><?php echo $stats['orders']; ?> commandes · ancien statut 4</small></article>
-        <article class="market-kpi"><span>Commission plateforme</span><strong><?php echo format_dzd($stats['commission']); ?></strong><small>Taux actuel : <?php echo number_format($commissionPercent,2,',',' '); ?> %</small></article>
-        <article class="market-kpi"><span>Acheteurs</span><strong><?php echo $stats['buyers']; ?></strong><small>Types acheteur et compte mixte</small></article>
-        <article class="market-kpi"><span>Vendeurs / annonces</span><strong><?php echo $stats['sellers']; ?> / <?php echo $stats['products']; ?></strong><small>Comptes vendeur ou mixtes</small></article>
-        <article class="market-kpi"><span>Comptes suspendus</span><strong><?php echo $stats['suspended']; ?></strong><small>Modération administrateur</small></article>
-    </section>
-    <p class="market-note">Le montant est un volume de ventes, pas un bénéfice net. Le bénéfice net exige aussi le coût vendeur, les remboursements et les frais de livraison. Les commandes historiques sans instantané de prix sont approximées au prix actuel.</p>
-    <section class="market-panels">
-        <article class="market-panel"><h2>Carte thermique des 58 wilayas</h2><p class="market-map-note">Couleur plus soutenue = davantage de commandes terminées. Survolez une wilaya pour voir ses chiffres. Les tuiles représentent la distribution par wilaya, pas les frontières géographiques.</p>
-            <div class="wilaya-grid">
-                <?php $maximumOrders = max(1, ...array_column($sortedWilayas, 'orders')); foreach ($sortedWilayas as $wilaya): $intensity = $wilaya['orders'] ? min(.78, $wilaya['orders'] / $maximumOrders * .78) : 0; $shade = (int)(248 - 100 * $intensity); ?>
-                <div class="wilaya-tile" title="<?php echo htmlspecialchars($wilaya['name'] . ': ' . $wilaya['buyers'] . ' acheteurs, ' . $wilaya['orders'] . ' commandes, commission ' . format_dzd($wilaya['commission']), ENT_QUOTES, 'UTF-8'); ?>" style="background:rgb(255,<?php echo $shade; ?>,<?php echo max(80,$shade-80); ?>)"><strong><?php echo htmlspecialchars($wilaya['name'], ENT_QUOTES, 'UTF-8'); ?></strong><span><?php echo $wilaya['orders']; ?> cmd · <?php echo $wilaya['buyers']; ?> clients</span></div>
-                <?php endforeach; ?>
-            </div>
-        </article>
-        <aside class="market-panel"><h2>Commission / livraison</h2><p>Le taux est enregistré pour les nouvelles commandes. Les anciennes commandes conservent leur instantané.</p>
-            <form method="post" action="settings_save.php" class="market-form"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"><label for="commission">Commission (%)</label><input id="commission" type="number" name="commission_percent" min="0" max="30" step="0.25" value="<?php echo htmlspecialchars((string)$commissionPercent, ENT_QUOTES, 'UTF-8'); ?>" required><button>Enregistrer le taux</button></form>
-            <p class="market-note">Edahabia et l’API Yalidine nécessitent des accès marchands. En attendant : paiement à la livraison, suivi Yalidine manuel.</p>
-        </aside>
-    </section>
-    <section class="market-lower">
-        <article class="market-panel"><h2>Activité mensuelle</h2><div class="market-table-wrap"><table class="market-table"><thead><tr><th>Mois</th><th>Volume</th><th>Commission</th></tr></thead><tbody><?php foreach ($monthlyStats as $month): ?><tr><td><?php echo htmlspecialchars($month['month_key'],ENT_QUOTES,'UTF-8'); ?></td><td><?php echo format_dzd($month['gross']); ?></td><td><?php echo format_dzd($month['commission']); ?></td></tr><?php endforeach; ?><?php if (!$monthlyStats): ?><tr><td colspan="3">Aucune donnée; migration et commandes terminées requises.</td></tr><?php endif; ?></tbody></table></div></article>
-        <article class="market-panel"><h2>Commandes récentes</h2><div class="market-table-wrap"><table class="market-table"><thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Statut</th><th>Montant</th><th>Commission</th><th>Suivi / action</th></tr></thead><tbody>
-            <?php foreach ($recentOrders as $order): ?><tr><td>#<?php echo (int)$order['order_id']; ?></td><td><?php echo htmlspecialchars($order['order_date'],ENT_QUOTES,'UTF-8'); ?></td><td><?php echo htmlspecialchars($order['order_name'],ENT_QUOTES,'UTF-8'); ?></td><td><?php echo [1=>'En attente',2=>'Paiement échoué',3=>'Remboursée',4=>'Terminée'][(int)$order['order_status']] ?? 'Inconnue'; ?></td><td><?php echo format_dzd($order['gross']); ?></td><td><?php echo format_dzd($order['commission']); ?></td><td><form method="post" action="order_update.php" class="market-form"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'] ?? '',ENT_QUOTES,'UTF-8'); ?>"><input type="hidden" name="order_id" value="<?php echo (int)$order['order_id']; ?>"><select name="order_status"><?php foreach ([1=>'En attente',2=>'Paiement échoué',3=>'Remboursée',4=>'Terminée'] as $status=>$label): ?><option value="<?php echo $status; ?>" <?php echo (int)$order['order_status']===$status?'selected':''; ?>><?php echo $label; ?></option><?php endforeach; ?></select><input name="yalidine_tracking_code" maxlength="100" placeholder="N° suivi" value="<?php echo htmlspecialchars($order['yalidine_tracking_code']??'',ENT_QUOTES,'UTF-8'); ?>"><button>Mettre à jour</button></form></td></tr><?php endforeach; ?>
-            <?php if (!$recentOrders): ?><tr><td colspan="7">Aucune commande à afficher.</td></tr><?php endif; ?>
-        </tbody></table></div></article>
-    </section>
-</div>
-</body>
-</html>
+<section class="kpis">
+  <div class="kpi"><span>Ventes terminées</span><strong><?= h(format_dzd($t['gross'])) ?></strong><small><?= (int)$t['orders'] ?> commandes</small></div>
+  <div class="kpi"><span>Commission</span><strong><?= h(format_dzd($t['commission'])) ?></strong><small>Taux : <?= h($commission) ?> %</small></div>
+  <div class="kpi"><span>Commandes en attente</span><strong><?= $pending ?></strong><small><a href="orders.php?status=1" style="color:#ffc400">Traiter</a></small></div>
+  <div class="kpi"><span>Utilisateurs</span><strong><?= (int)$users['total'] ?></strong><small><?= (int)$users['buyers'] ?> acheteurs · <?= (int)$users['sellers'] ?> vendeurs</small></div>
+  <div class="kpi"><span>Produits</span><strong><?= $products ?></strong><small><?= count($lowStock) ?> en stock faible</small></div>
+  <div class="kpi"><span>Note moyenne</span><strong><?= number_format($review['avg'], 1) ?> / 5</strong><small><?= (int)$review['total'] ?> avis</small></div>
+</section>
+
+<section class="grid">
+  <div class="card"><h2>Ventes par mois (DA)</h2>
+    <?php if (!$monthly): ?><p>Aucune commande terminée.</p><?php else: $mm = max(array_column($monthly, 'gross')) ?: 1; ?>
+    <div class="chart"><?php foreach ($monthly as $m): ?><div title="Commission : <?= h(format_dzd($m['commission'])) ?>"><span><?= number_format($m['gross'], 0, ',', ' ') ?></span><i style="height:<?= max(2, $m['gross'] / $mm * 140) ?>px"></i><span><?= h($m['m']) ?></span></div><?php endforeach; ?></div>
+    <?php endif; ?></div>
+  <div class="card"><h2>Commentaires et notes</h2>
+    <p><?= stars($review['avg']) ?> <b><?= number_format($review['avg'], 1) ?></b> sur <?= (int)$review['total'] ?> avis</p>
+    <?php for ($i = 5; $i >= 1; $i--): ?><div class="meter"><span><?= $i ?> ★</span><b><i style="width:<?= $review['total'] ? $dist[$i] / $review['total'] * 100 : 0 ?>%"></i></b><span><?= $dist[$i] ?></span></div><?php endfor; ?></div>
+  <div class="card"><h2>Produits les plus vendus</h2><table><tr><th>Produit</th><th>Qté</th><th>Montant</th></tr>
+    <?php foreach ($topSold as $r): ?><tr><td><?= h($r['name']) ?></td><td><?= (int)$r['qty'] ?></td><td><?= h(format_dzd($r['gross'])) ?></td></tr><?php endforeach; ?></table></div>
+  <div class="card"><h2>Produits les mieux notés</h2><table><tr><th>Produit</th><th>Note</th><th>Avis</th></tr>
+    <?php foreach ($topRated as $r): ?><tr><td><?= h($r['name']) ?></td><td><?= stars($r['avg']) ?></td><td><?= (int)$r['n'] ?></td></tr><?php endforeach; ?></table></div>
+  <div class="card"><h2>Stock faible (3 ou moins)</h2><table><tr><th>Produit</th><th>Stock</th></tr>
+    <?php foreach ($lowStock as $r): ?><tr><td><?= h($r['name']) ?></td><td><span class="tag <?= $r['quantity'] <= 0 ? 'no' : 'warn' ?>"><?= (int)$r['quantity'] ?></span></td></tr><?php endforeach; ?></table></div>
+  <div class="card"><h2>Commission de la plateforme</h2>
+    <form method="post" action="settings_save.php" class="bar"><?= csrf_field() ?><input type="number" name="commission_percent" min="0" max="30" step="0.25" value="<?= h($commission) ?>" required><button class="btn">Enregistrer</button></form>
+    <p>Appliquée aux nouvelles commandes uniquement.</p></div>
+</section>
+
+<section class="mapbox">
+  <div><h2 style="margin-top:0">Commandes par wilaya</h2>
+    <svg viewBox="<?= h($map['viewBox']) ?>" role="img" aria-label="Carte d'Algérie">
+    <?php foreach ($map['paths'] as $code => $d): $x = $w[$code] ?? null; if (!$x) continue; ?>
+      <path tabindex="0" d="<?= h($d) ?>" fill="<?= $color($x['orders']) ?>" data-name="<?= h($code . ' · ' . $x['name']) ?>" data-orders="<?= $x['orders'] ?>" data-users="<?= $x['users'] ?>" data-gross="<?= h(format_dzd($x['gross'])) ?>" data-fee="<?= h(format_dzd($x['commission'])) ?>"><title><?= h($x['name'] . ' : ' . $x['orders'] . ' commandes') ?></title></path>
+    <?php endforeach; ?></svg>
+    <div class="legend"><span><i style="background:#34343a"></i>0</span><span><i style="background:#ffe58a"></i>Faible</span><span><i style="background:#ffc400"></i>Moyen</span><span><i style="background:#ff9f1c"></i>Fort</span><span><i style="background:#ff5a1f"></i>Très fort</span><span>Contours © OpenStreetMap (ODbL)</span></div>
+  </div>
+  <div><div class="info" id="info">Touchez ou survolez une wilaya.</div>
+    <h3>Top 10</h3><ol><?php foreach (array_slice($top, 0, 10, true) as $c => $x): ?><li><span><?= h($c . ' ' . $x['name']) ?></span><span><?= $x['orders'] ?> cmd · <?= $x['users'] ?> util.</span></li><?php endforeach; ?></ol></div>
+</section>
+<script>
+document.querySelectorAll('.mapbox path').forEach(function (p) {
+  ['mouseenter', 'focus', 'click'].forEach(function (ev) {
+    p.addEventListener(ev, function () {
+      var box = document.getElementById('info'), d = p.dataset;
+      box.textContent = '';
+      var t = document.createElement('strong'); t.textContent = d.name; box.appendChild(t);
+      [d.orders + ' commandes · ' + d.users + ' utilisateurs', 'Ventes : ' + d.gross, 'Commission : ' + d.fee].forEach(function (s) {
+        var l = document.createElement('div'); l.textContent = s; box.appendChild(l);
+      });
+    });
+  });
+});
+</script>
+<?php admin_footer(); ?>

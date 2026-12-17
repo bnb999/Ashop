@@ -73,13 +73,13 @@ a#ftwtranslation_button {
 }
 
 ::selection {
-    background-color: #3167eb;
-    color: #fff;
+    background-color: #ffc400;
+    color: #111;
 }
 
 ::-moz-selection {
-    background-color: #3167eb;
-    color: #fff;
+    background-color: #ffc400;
+    color: #111;
 }
 
 html, body {
@@ -116,7 +116,7 @@ ul {
 }
 
 a {
-    color: #3167eb;
+    color: #8a6700;
     text-decoration: none;
     background-color: transparent;
 }
@@ -134,7 +134,7 @@ img {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #3167eb;
+    background: #ffc400;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -189,7 +189,7 @@ img {
 }
 
 .cart-loader:hover .cls-75, .cart-loader:hover .cls-3 {
-    stroke: #3167eb
+    stroke: #ffc400
 }
 
 .loader__cart svg#cart-icon #Group-2 {
@@ -199,7 +199,7 @@ img {
 .cir {
     width: 20px;
     height: 20px;
-    background-color: #3167eb;
+    background-color: #ffc400;
     margin: 10px;
     -moz-border-radius: 50% 50% 50% 50%;
     -webkit-border-radius: 50% 50% 50% 50%;
@@ -268,7 +268,7 @@ img {
 }
 
 .cart-loader .cls-1 {
-    fill: #3167eb;
+    fill: #ffc400;
     opacity: .2
 }
 
@@ -280,7 +280,7 @@ img {
 }
 
 .cart-loader .cls-2 {
-    stroke: #3167eb
+    stroke: #ffc400
 }
 
 .cart-loader .cls-75 {
@@ -313,7 +313,7 @@ svg#cart-icon {
 
 #cart-icon .st2 {
     fill: none;
-    stroke: #3167eb;
+    stroke: #ffc400;
     stroke-width: 16;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -632,7 +632,7 @@ svg#cart-icon {
     z-index: 3;
     color: #424851;
     background-color: #fff;
-    border-color: #a5bdf6;
+    border-color: #ffe38a;
     -webkit-box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
     box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
 }
@@ -680,8 +680,8 @@ svg#cart-icon {
     width: 55px;
     height: 55px;
     display: table;
-    background: #3167eb;
-    color: #fff;
+    background: #ffc400;
+    color: #111;
     text-align: center;
     border-radius: 50%;
     -webkit-box-shadow: 0 5px 15px 8px rgba(49, 103, 235, 0.21);
@@ -743,7 +743,7 @@ svg#cart-icon {
 
 #main-header .top-sec .container nav ul.social-media li a:hover {
     transform: rotateZ(360deg);
-    color: #3167eb;
+    color: #8a6700;
 }
 
 #main-header .top-sec .container nav ul.nav-items {
@@ -766,7 +766,7 @@ svg#cart-icon {
 }
 
 #main-header .top-sec .container nav ul.nav-items li a:hover {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 #main-header .top-sec .container nav ul.nav-items li.dropdown-menu1, #main-header .top-sec .container nav ul.nav-items li.dropdown-menu2 {
@@ -818,7 +818,7 @@ svg#cart-icon {
 }
 
 #main-header .top-sec .container nav ul.nav-items li .dropdown-list li:hover {
-    background-color: #3167eb;
+    background-color: #ffc400;
 }
 
 #main-header .top-sec .container nav ul.nav-items li .dropdown-list li:hover a {
@@ -921,7 +921,7 @@ form .search-bar-container .form-control {
     z-index: 3;
     color: #424851;
     background-color: #fff;
-    border-color: #a5bdf6;
+    border-color: #ffe38a;
     outline: 0;
     -webkit-box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
     box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
@@ -935,9 +935,9 @@ form .search-bar-container .search-icon-container button {
     display: inline-block;
     position: relative;
     z-index: 2;
-    color: #fff;
-    background-color: #3167eb;
-    border-color: #3167eb;
+    color: #111;
+    background-color: #ffc400;
+    border-color: #e6b000;
     font-weight: 600;
     text-align: center;
     vertical-align: middle;
@@ -995,7 +995,7 @@ form .search-bar-container .search-icon-container button {
 }
 
 #main-header .bottom-sec .container .wrapper .user-details .user-details-container .widget-header1 .icon:hover i {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 #main-header .bottom-sec .container .wrapper .user-details .user-details-container .widget-header1 .icon>i {
@@ -1136,7 +1136,7 @@ form .search-bar-container .search-icon-container button {
 }
 
 .products-list .product-item .quantitys span {
-    color: #3167eb;
+    color: #8a6700;
     font-size: 16px;
     font-weight: 700;
 }
@@ -1285,7 +1285,7 @@ p.sub-buttons a {
     left: 0;
     right: 0;
     bottom: 0;
-    background: #3167eb;
+    background: #ffc400;
     height: 4px;
     -webkit-transform: translateY(2px);
     transform: translateY(4px);
@@ -1306,12 +1306,12 @@ p.sub-buttons a {
 }
 
 #main-header .categories-list .container ul li a.active-home {
-    background-color: #3167eb;
-    color: #fff;
+    background-color: #ffc400;
+    color: #111;
 }
 
 #main-header .categories-list .container ul li:hover a:not(.active-home) {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 #main-header .categories-list .container>a i {
@@ -1426,7 +1426,7 @@ main .section-main .container .wrapper .side-cat .card .menu-category {
 }
 
 .menu-category li:hover a {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 .menu-category>li>a {
@@ -1527,7 +1527,7 @@ main .section-main .container .wrapper .side-cat .card .menu-category {
 }
 
 .owl-theme .owl-nav [class*=owl-]:hover {
-    background: #3167eb !important;
+    background: #ffc400 !important;
     color: #f7f7f7;
 }
 
@@ -1576,13 +1576,13 @@ main .section-features .container .card-features .wrapper .col-1 .article-show s
     line-height: 60px !important;
     font-size: 28px;
     border-radius: 50% !important;
-    background-color: #3167eb1f !important;
+    background-color: #ffc4001f !important;
     text-align: center;
     display: inline-block;
 }
 
 main .section-features .container .card-features .wrapper .col-1 .article-show span i {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 main .section-features .container .card-features .wrapper .col-1 .article-show h3 {
@@ -1642,7 +1642,7 @@ main .trending-area .container .wrapper .row .col-12 {
     content: "";
     height: 2px;
     width: 50px;
-    background: #3167eb;
+    background: #ffc400;
     left: 50%;
     bottom: 0;
     margin-left: -25px;
@@ -1660,14 +1660,14 @@ main .trending-area .container .wrapper .row .col-12 .products-info .main-nav .n
 }
 
 .products-info .main-nav .nav-tabs li:hover a {
-    background: #3167eb;
-    color: #fff;
+    background: #ffc400;
+    color: #111;
     border-color: transparent;
 }
 
 .nav-item .nav-link.active {
-    color: #fff;
-    background-color: #3167eb;
+    color: #111;
+    background-color: #ffc400;
 }
 
 .nav-item .nav-link {
@@ -1803,14 +1803,14 @@ main .trending-area .container .wrapper .row .col-12 .products-info .main-nav .n
 }
 
 .single-product .product-img .product-action a:hover i {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 .single-product .product-img .product-action a span {
     visibility: hidden;
     position: absolute;
-    background: #3167eb !important;
-    color: #fff !important;
+    background: #ffc400 !important;
+    color: #111 !important;
     text-align: center;
     padding: 5px 12px;
     z-index: 3;
@@ -1832,7 +1832,7 @@ main .trending-area .container .wrapper .row .col-12 .products-info .main-nav .n
     content: "";
     right: 0;
     bottom: -12px;
-    border: 6px solid #3167eb;
+    border: 6px solid #e6b000;
     border-left: 0px solid transparent;
     border-right: 6px solid transparent;
     border-bottom: 6px solid transparent
@@ -1877,9 +1877,9 @@ main .trending-area .container .wrapper .row .col-12 .products-info .main-nav .n
 }
 
 .single-product .product-img .product-action-2 a:hover {
-    color: #fff;
-    background-color: #3167eb;
-    border-color: #3167eb;
+    color: #111;
+    background-color: #ffc400;
+    border-color: #e6b000;
 }
 
 .single-product .product-img .product-action-2 a i, .add-cart i {
@@ -1905,7 +1905,7 @@ main .trending-area .container .wrapper .row .col-12 .products-info .main-nav .n
 }
 
 .single-product .product-content h3 a:hover {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 .single-product .product-content .product-price-rating {
@@ -2003,7 +2003,7 @@ main .top-sales .container {
     content: "";
     height: 2px;
     width: 50px;
-    background: #3167eb;
+    background: #ffc400;
     left: 0;
     bottom: -1px;
 }
@@ -2072,8 +2072,8 @@ main .top-sales .container {
     width: 40px;
     line-height: 40px;
     font-size: 14px;
-    color: #fff;
-    background: #3167eb;
+    color: #111;
+    background: #ffc400;
     border-radius: 100%;
     display: block;
     position: absolute;
@@ -2117,7 +2117,7 @@ main .top-sales .container {
 }
 
 .col-20 .single-list .row .product-cont .content .title:hover {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 .col-20 .single-list .row .product-cont .content div {
@@ -2143,9 +2143,9 @@ main .top-sales .container {
 .col-20 .single-list .row .product-cont .content .discounting-price {
     margin-top: 15px;
     font-weight: 500;
-    background: #3167eb;
+    background: #ffc400;
     display: inline-block;
-    color: #fff;
+    color: #111;
     padding: 2px 18px;
     border-radius: 30px;
     font-size: 14px;
@@ -2208,7 +2208,7 @@ main .new-products .container {
     content: "";
     height: 2px;
     width: 50px;
-    background: #3167eb;
+    background: #ffc400;
     left: 50%;
     bottom: 0;
     margin-left: -25px;
@@ -2284,7 +2284,7 @@ main .day-deal .container {
     margin-bottom: 35px;
     font-size: 35px;
     font-weight: 700;
-    color: #3167eb;
+    color: #8a6700;
 }
 
 .day-deal .col-31 .row .content .price s {
@@ -2352,7 +2352,7 @@ main .day-deal .container {
     content: "";
     height: 2px;
     width: 50px;
-    background: #3167eb;
+    background: #ffc400;
     left: 50%;
     bottom: 0;
     margin-left: -25px;
@@ -2424,7 +2424,7 @@ main .day-deal .container {
 }
 
 .posts-row .col-25 .single-shop-blog .content-post .title:hover {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 .posts-row .col-25 .single-shop-blog .content-post .post-description {
@@ -2436,10 +2436,10 @@ main .day-deal .container {
 .posts-row .col-25 .single-shop-blog .content-post .more-btn, .product-details #tab-reviews .more-btn {
     font-size: 14px;
     font-weight: 450;
-    border: 1px solid #3167eb;
+    border: 1px solid #e6b000;
     background: 0 0 !important;
     line-height: 38px;
-    color: #3167eb;
+    color: #8a6700;
     margin-top: 10px;
     margin-bottom: 1em;
     padding: 0 2.4rem;
@@ -2467,7 +2467,7 @@ main .day-deal .container {
 }
 
 .posts-row .col-25 .single-shop-blog .content-post .more-btn:before, .product-details #tab-reviews .more-btn:before {
-    background: #3167eb;
+    background: #ffc400;
     content: "";
     position: absolute;
     z-index: -1;
@@ -2501,7 +2501,7 @@ main .day-deal .container {
 
 .posts-row .col-25 .single-shop-blog .content-post div i:before {
     margin-right: 5px;
-    color: #3167eb;
+    color: #8a6700;
     font-family: 'themify';
 }
 
@@ -2589,9 +2589,9 @@ main .day-deal .container {
 
 .newsletter-area .container .wrapper .newsletter-form button {
     cursor: pointer;
-    color: #fff;
-    background-color: #3167eb;
-    border-color: #3167eb;
+    color: #111;
+    background-color: #ffc400;
+    border-color: #e6b000;
     display: inline-block;
     font-weight: 600;
     text-align: center;
@@ -2694,7 +2694,7 @@ main .day-deal .container {
 }
 
 .breadcrumbs ul li a:hover {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 #contact {
@@ -2743,7 +2743,7 @@ main .day-deal .container {
     font-size: 17px;
     font-weight: 500;
     margin-bottom: 5px;
-    color: #3167eb;
+    color: #8a6700;
 }
 
 #contact .form-title h3 {
@@ -2805,7 +2805,7 @@ form .col-401 {
     height: 48px;
     line-height: 48px;
     width: 100%;
-    border: 1px solid #e6e2f5;
+    border: 1px solid #fff3c4;
     padding: 0px 20px;
     color: #424851;
     border-radius: 4px;
@@ -2818,7 +2818,7 @@ form .col-401 {
 
 .form-group>input:focus, .form-group textarea:focus, .form-group button.btn:focus {
     z-index: 3;
-    border-color: #a5bdf6;
+    border-color: #ffe38a;
     outline: 0;
     -webkit-box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
     box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
@@ -2837,7 +2837,7 @@ form .row .col-15 {
 form .form-group textarea {
     height: 180px;
     width: 100%;
-    border: 1px solid #e6e2f5;
+    border: 1px solid #fff3c4;
     padding: 15px 20px;
     color: #424851;
     border-radius: 4px;
@@ -2872,7 +2872,7 @@ form .form-group button.btn, .add-cart {
 }
 
 form .form-group button.btn:hover, .add-cart:hover {
-    background: #3167eb;
+    background: #ffc400;
 }
 
 #contact .container .wrapper .col-41 {
@@ -2898,7 +2898,7 @@ form .form-group button.btn:hover, .add-cart:hover {
 }
 
 .single-info i {
-    color: #fff;
+    color: #111;
     font-size: 18px;
     margin-bottom: 15px;
     height: 40px;
@@ -2907,7 +2907,7 @@ form .form-group button.btn:hover, .add-cart:hover {
     text-align: center;
     border-radius: 3px;
     line-height: 40px;
-    background: #3167eb;
+    background: #ffc400;
 }
 
 .single-info .title {
@@ -2927,7 +2927,7 @@ form .form-group button.btn:hover, .add-cart:hover {
 }
 
 .single-info li:hover a {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 #myMap {
@@ -3054,9 +3054,9 @@ input[type="radio"], input[type="checkbox"] {
 }
 
 .custom-control-input:checked~.custom-control-label::before {
-    color: #fff;
-    border-color: #3167eb;
-    background-color: #3167eb;
+    color: #111;
+    border-color: #e6b000;
+    background-color: #ffc400;
 }
 
 .custom-checkbox .custom-control-label::before {
@@ -3553,7 +3553,7 @@ dl.row {
 
 .product-details #add:focus, .product-details #minus:focus {
     z-index: 3;
-    border-color: #a5bdf6;
+    border-color: #ffe38a;
     outline: 0;
     -webkit-box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
     box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25)
@@ -3640,7 +3640,7 @@ ul.tabs li:first-child a {
 }
 
 ul.tabs li.active a {
-    color: #3167eb !important;
+    color: #8a6700 !important;
     text-shadow: inherit;
 }
 
@@ -3660,7 +3660,7 @@ ul.tabs li a:after {
 
 ul.tabs li.active a:after {
     opacity: 1;
-    background-color: #3167eb !important;
+    background-color: #ffc400 !important;
     transition: 0s all ease-in-out;
 }
 
@@ -4031,8 +4031,8 @@ table.product-attributes td {
 #tab-reviews input#submit {
     padding-left: 30px !important;
     padding-right: 30px !important;
-    background-color: #3167eb !important;
-    color: #fff !important;
+    background-color: #ffc400 !important;
+    color: #111 !important;
     margin: 0;
     cursor: pointer;
     position: relative;
@@ -4145,7 +4145,7 @@ thead .main-heading {
 }
 
 .shopping-cart tbody tr {
-    border-bottom: 1px solid #3167eb;
+    border-bottom: 1px solid #e6b000;
     margin-top: 20px;
 }
 
@@ -4187,7 +4187,7 @@ tbody .product-name a {
 }
 
 tbody .product-name a:hover {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 .shopping-cart tbody .prix {
@@ -4250,7 +4250,7 @@ tbody .product-name a:hover {
     height: 48px;
     border-radius: 4px;
     padding: 0px 20px;
-    border: 1px solid #e6e2f5;
+    border: 1px solid #fff3c4;
     box-shadow: 0px 0px 5px #0000000a;
     -webkit-transition: border-color 0.15s ease-in-out, -webkit-box-shadow 0.15s ease-in-out;
     transition: border-color 0.15s ease-in-out, -webkit-box-shadow 0.15s ease-in-out;
@@ -4271,7 +4271,7 @@ tbody .product-name a:hover {
     cursor: pointer;
     margin-left: 5px;
     border-radius: 4px;
-    border: 1px solid #e6e2f5;
+    border: 1px solid #fff3c4;
     background: rgba(66,72,81,0.03);
     box-shadow: 0px 0px 5px #00000012;
     position: relative;
@@ -4292,7 +4292,7 @@ tbody .product-name a:hover {
 }
 
 .shopping .col-7>.total-amount .left .coupon .btn:hover:not(:disabled) {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 .shopping .col-7>.total-amount .right {
@@ -4341,7 +4341,7 @@ tbody .product-name a:hover {
 }
 
 .shopping .col-7>.total-amount .right .button5 .btn:hover {
-    background: #3167eb;
+    background: #ffc400;
 }
 
 .col-9 .nothing-found {
@@ -4368,8 +4368,8 @@ tbody .product-name a:hover {
 }
 
 .col-9 .return-to-shop a {
-    background-color: #3167eb !important;
-    color: #fff !important;
+    background-color: #ffc400 !important;
+    color: #111 !important;
     font-size: 100%;
     margin: 0;
     cursor: pointer;
@@ -4543,7 +4543,7 @@ tbody .product-name a:hover {
     bottom: 0;
     height: 2px;
     width: 50px;
-    background: #3167eb;
+    background: #ffc400;
 }
 
 .checkout .single-widget .content ul, .order .single-widget ul {
@@ -4644,7 +4644,7 @@ tbody .product-name a:hover {
 }
 
 .checkout .single-widget.get-button .btn:hover, .user-dashboard .button:hover {
-    background: #3167eb;
+    background: #ffc400;
 }
 
 /* End Checkout */
@@ -4771,7 +4771,7 @@ tbody .product-name a:hover {
 }
 
 .user-dashboard .panel-1 a:hover, .user-dashboard .tabs-wrapper .paneltbs .myaccount-links a:hover:before {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 .user-dashboard .alert-message {
@@ -4786,7 +4786,7 @@ tbody .product-name a:hover {
     max-width: 100%;
     width: 100%;
     margin-bottom: 30px !important;
-    background-color: #3167eb;
+    background-color: #ffc400;
     display: flex;
     align-items: center;
     flex-direction: row;
@@ -4796,7 +4796,7 @@ tbody .product-name a:hover {
     padding-left: 65px;
     min-height: 60px;
     border: none;
-    color: #FFF;
+    color: #111;
     line-height: 1.3;
 }
 
@@ -4877,7 +4877,7 @@ tbody .product-name a:hover {
     height: 48px;
     line-height: 48px;
     width: 100%;
-    border: 1px solid #e6e2f5;
+    border: 1px solid #fff3c4;
     padding: 0px 20px;
     color: #424851;
     background: rgba(66,72,81,0.03);
@@ -4891,7 +4891,7 @@ tbody .product-name a:hover {
 
 .user-dashboard form fieldset input:focus {
     z-index: 3;
-    border-color: #a5bdf6;
+    border-color: #ffe38a;
     outline: 0;
     -webkit-box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
     box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
@@ -5028,7 +5028,7 @@ tbody .product-name a:hover {
 }
 
 .error-page .error-row .col-91 p:first-child {
-    color: #3167eb;
+    color: #8a6700;
     font-weight: 600;
     font-size: 40px;
     margin-bottom: 14px;
@@ -5048,8 +5048,8 @@ tbody .product-name a:hover {
 }
 
 .error-page .error-row .col-91 a {
-    background-color: #3167eb;
-    color: #fff;
+    background-color: #ffc400;
+    color: #111;
     margin: 0;
     cursor: pointer;
     position: relative;
@@ -5527,7 +5527,7 @@ tbody .product-name a:hover {
 }
 
 #dash-content .sell-body-content .layout-header .order-activity-card .activity-card-header .activity-card-title a {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 #dash-content .sell-body-content .layout-header .order-activity-card .activity-card-header .activity-card-subtitle {
@@ -5578,7 +5578,7 @@ tbody .product-name a:hover {
 }
 
 #dash-content .sell-body-content .layout-header .activity-panel-link-all {
-    color: #3167eb;
+    color: #8a6700;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -5629,7 +5629,7 @@ tbody .product-name a:hover {
 }
 
 #dash-content .sell-body-content .layout-header .order-activity-card .stock-panel-wrapper > div h3 a:hover {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 #dash-content .sell-body-content .layout-header .order-activity-card .stock-panel-wrapper > div .stock-status {
@@ -5645,7 +5645,7 @@ tbody .product-name a:hover {
     display: inline-block;
     cursor: pointer;
     border-radius: 4px;
-    border: 1px solid #e6e2f5;
+    border: 1px solid #fff3c4;
     background: rgba(66,72,81,0.03);
     box-shadow: 0px 0px 5px #00000012;
     position: relative;
@@ -5659,7 +5659,7 @@ tbody .product-name a:hover {
 }
 
 #dash-content .sell-body-content .layout-header .order-activity-card .stock-panel-wrapper > div .update-stock:hover {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 #dash-content .sell-body-content .layout-header .order-activity-card .stock-panel-wrapper > div input {
@@ -5676,7 +5676,7 @@ tbody .product-name a:hover {
 
 #dash-content .sell-body-content .layout-header .order-activity-card .stock-panel-wrapper > div input:focus {
     z-index: 3;
-    border-color: #a5bdf6;
+    border-color: #ffe38a;
     outline: 0;
     -webkit-box-shadow: 0 0 0 0.1rem rgba(49, 103, 235, 0.25);
     box-shadow: 0 0 0 0.1rem rgba(49, 103, 235, 0.25)
@@ -5750,7 +5750,7 @@ tbody .product-name a:hover {
     position: relative;
     width: 100%;
     padding: 1rem!important;
-    color: #3167eb;
+    color: #8a6700;
 }
 
 .layout-primary .primary-wrapper .row .col-primary-01 .card-head .wlcm-msg-txt h5 {
@@ -5895,9 +5895,9 @@ tbody .product-name a:hover {
     font-size: .71094rem;
     line-height: 1.5;
     border-radius: .2rem;
-    color: #fff;
-    background-color: #3167eb;
-    border-color: #3167eb;
+    color: #111;
+    background-color: #ffc400;
+    border-color: #e6b000;
     transition: all .3s;
 }
 
@@ -5980,12 +5980,12 @@ tbody .product-name a:hover {
     font-size: 25px;
     margin: auto;
     padding-left: 6px;
-    color: #3167eb;
+    color: #8a6700;
     background-color: #fff;
 }
 
 .col-primary-01 .card-earnings .card-earnings-content .earnings-row .earnings-col.has-chart > p {
-    color: #3167eb;
+    color: #8a6700;
     font-size: 14px;
     font-weight: 500;
     text-align: center;
@@ -6095,13 +6095,13 @@ tbody .product-name a:hover {
     width: 3rem;
     align-self: center!important;
     border-radius: 50%!important;
-    background-color: #3167eb;
+    background-color: #ffc400;
 }
 
 .col-primary-02 .card-row-2 .card-col-2 .wid-stats-card .wid-stats-card-content .wid-stats-icon span {
     align-items: center;
-    background-color: #3167eb;
-    color: #fff;
+    background-color: #ffc400;
+    color: #111;
     display: flex;
     font-weight: 500;
     height: 100%;
@@ -6259,7 +6259,7 @@ tbody .product-name a:hover {
 }
 
 .col-secondary-01 .col-secondary-card .col-secondary-card-content .card-body .avatar-icon span i {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 .col-secondary-01 .col-secondary-card .col-secondary-card-content .card-body h5 {
@@ -6465,7 +6465,7 @@ tbody .product-name a:hover {
 }
 
 .col-secondary-01 .col-secondary-card .col-secondary-card-content .card-body .top-selling-city > div i {
-    color: #3167eb;
+    color: #8a6700;
     font-size: 3.5rem;
     line-height: 1.2;
     -webkit-animation: jump .8s ease-in infinite;
@@ -6542,7 +6542,7 @@ tbody .product-name a:hover {
 }
 
 .col-secondary-01 .col-secondary-card .col-secondary-card-content .card-body .tsc-table .tsc-table-centered td .bg-transparent .bg-primary {
-    background-color: #3167eb !important;
+    background-color: #ffc400 !important;
 }
 
 .col-secondary-01 .col-secondary-card .col-secondary-card-content .card-body .tsc-table .tsc-table-centered td .progress .progress-bar {
@@ -6701,9 +6701,9 @@ tbody .product-name a:hover {
     padding: .25rem .5rem;
     font-size: .71094rem;
     line-height: 1.5;
-    color: #fff;
-    background-color: #3167eb;
-    border-color: #3167eb;
+    color: #111;
+    background-color: #ffc400;
+    border-color: #e6b000;
     font-weight: 400;
     text-align: center;
     vertical-align: middle;
@@ -6878,7 +6878,7 @@ tbody .product-name a:hover {
 .my-products table .produ_edit_container .col-15 textarea {
     height: 180px;
     width: 100%;
-    border: 1px solid #e6e2f5;
+    border: 1px solid #fff3c4;
     padding: 15px 20px;
     color: #424851;
     border-radius: 4px;
@@ -7091,7 +7091,7 @@ tbody .product-name a:hover {
     display: flex;
     flex-wrap: nowrap;
     justify-content: space-between;
-    color: #3167eb;
+    color: #8a6700;
 }
 
 #my_orders .order_progress {
@@ -7457,7 +7457,7 @@ tr.coupon_edit {
     height: 48px;
     line-height: 48px;
     width: 100%;
-    border: 1px solid #e6e2f5;
+    border: 1px solid #fff3c4;
     padding: 0px 20px;
     color: #424851;
     background: rgba(66,72,81,0.03);
@@ -7471,7 +7471,7 @@ tr.coupon_edit {
 
 .seller-profile .row .col-table-03 .col-table-03-card form .col-401.field fieldset input:focus {
     z-index: 3;
-    border-color: #a5bdf6;
+    border-color: #ffe38a;
     outline: 0;
     -webkit-box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
     box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
@@ -7500,7 +7500,7 @@ tr.coupon_edit {
 }
 
 .seller-profile .row .col-table-03 .col-table-03-card form .button:hover {
-    background: #3167eb;
+    background: #ffc400;
 }
 
 .notices.seller-notices > div {
@@ -7577,7 +7577,7 @@ tr.coupon_edit {
     height: 48px;
     line-height: 48px;
     width: 100%;
-    border: 1px solid #e6e2f5;
+    border: 1px solid #fff3c4;
     padding: 0px 20px;
     color: #424851;
     background: rgba(66,72,81,0.03);
@@ -7591,7 +7591,7 @@ tr.coupon_edit {
 
 .add-products .row .col-table-03 .col-table-03-card .col-401.field fieldset input:focus {
     z-index: 3;
-    border-color: #a5bdf6;
+    border-color: #ffe38a;
     outline: 0;
     -webkit-box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
     box-shadow: 0 0 0 0.2rem rgba(49, 103, 235, 0.25);
@@ -7719,9 +7719,9 @@ input#newprod_pics {
 
 .add-products .row .col-table-03 .col-table-03-card form button:nth-of-type(1),
 .add-coupons .row .col-table-03 .col-table-03-card form button:nth-of-type(1) {
-    background: #3167eb;
+    background: #ffc400;
     color: #fcfdff;
-    border: 1px solid #3167eb;
+    border: 1px solid #e6b000;
 }
 
 .add-products .row .col-table-03 .col-table-03-card form button:nth-of-type(2),
@@ -7907,7 +7907,7 @@ input#newprod_pics {
 }
 
 .about-shopmx .row .call a {
-    color: #3167eb;
+    color: #8a6700;
     font-size: 20px;
     font-weight: 600;
 }
@@ -7958,12 +7958,12 @@ input#newprod_pics {
 }
 
 #main-footer .container .footer-sections .wrapper aside ul li a:hover:before {
-    background: #3167eb none repeat scroll 0 0;
+    background: #ffc400 none repeat scroll 0 0;
     left: -1.7em;
 }
 
 #main-footer .container .footer-sections .wrapper aside ul li a:hover {
-    color: #3167eb;
+    color: #8a6700;
     right: -0.5em;
 }
 
@@ -8010,7 +8010,35 @@ input#newprod_pics {
 }
 
 #main-footer .copyrights-payments .container .rights a .span-2 {
-    color: #3167eb;
+    color: #8a6700;
 }
 
 /* End Footer */
+
+/* Carte produit : prix, étoiles et avis sur des lignes qui ne se chevauchent pas */
+.single-product .product-content .product-price-rating{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px}
+.single-product .product-content .product-price-rating > span[title='Price']{flex-basis:100%;margin:0;text-align:center}
+.single-product .product-content .product-price-rating small{white-space:nowrap}
+
+/* ===== Thème noir et jaune ===== */
+#main-header, #main-header .bottom-sec, #main-header .top-sec{background:#0d0d0f;border-color:#232327}
+#main-header .bottom-sec .container .wrapper .user-details, #main-header .bottom-sec .container .wrapper .user-details a, #main-header .bottom-sec .container .wrapper .user-details i, #main-header .top-sec a{color:#f4f2ea}
+#main-header .bottom-sec .container .wrapper .user-details a:hover, #main-header .top-sec a:hover{color:#ffc400}
+#main-header .bottom-sec .container .wrapper .user-details .dropdown-list a, #main-header .top-sec .dropdown-list a{color:#111}
+#main-header .user-details .widget-header1 .icon{background:#1d1d21;border-color:#33333a}
+#main-footer{background:#0d0d0f;color:#d8d6cf}
+#main-footer h1,#main-footer h2,#main-footer h3,#main-footer h4{color:#ffc400}
+#main-footer a,#main-footer p,#main-footer li,#main-footer span{color:#d8d6cf}
+/* Contraste de l'en-tête sombre */
+#main-header a:not(.dropdown-list a){background-color:transparent}
+#main-header .categories-bar a, #main-header .categories-links a, #main-header nav.categories a, #main-header .sticky-container > section:not(.bottom-sec) a{color:#f4f2ea}
+#main-header .sticky-container > section:not(.bottom-sec) a:hover{color:#ffc400}
+#main-header .user-details .widget-header1, #main-header .user-details .widget-header1 *:not(.notify):not(.badge), #main-header .user-details .widget-header2, #main-header .user-details .widget-header2 *{background-color:transparent!important}
+#main-header .user-details .widget-header2, #main-header .user-details .widget-header2 a, #main-header .user-details .widget-header2 div{color:#f4f2ea!important}
+#main-header .search-icon-container button{background:#ffc400!important;color:#111!important;min-width:45px;min-height:40px}
+#main-header .categories-bg, #main-header .sticky-container > section:not(.bottom-sec) .dropdown-list a, #main-header .sticky-container > section:not(.bottom-sec) ul ul a{color:#111}
+#main-header .categories-list > .container > ul > li > a, #main-header .categories-list > .container > ul > li > a strong{color:#f4f2ea}
+#main-header .categories-list > .container > ul > li > a:hover strong{color:#ffc400}
+#main-header .categories-list > .container > ul > li > a.active-home, #main-header .categories-list > .container > ul > li > a.active-home strong{color:#111}
+#main-header .user-details .user-details-container a, #main-header .user-details .user-details-container .widget-header1 ~ div a{color:#f4f2ea!important}
+#main-header .user-details .dropdown-list a, #main-header .user-details .dropdown-content a{color:#111!important}

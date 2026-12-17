@@ -1,51 +1,26 @@
 <?php
     include 'includes/session.php';
-    $msg='';
-    if($_SERVER['REQUEST_METHOD']=='POST'){
-        $email=trim($_POST['user-reset']);
-        $sql = "SELECT id, email, password FROM users WHERE email = :email";
-        //why you met a condition here Mohcene
-        $stmt = $db->prepare($sql);
-            
-            // Bind variables to the prepared statement as parameters
-            
-            $stmt->bindParam(":email", $param_email, PDO::PARAM_STR);
-            
-            // Set parameters
-            
-            $param_email = trim($_POST["user-reset"]);
-            
-            // Attempt to execute the prepared statement
-            
-            $stmt->execute();
-                // Check if email exists,we send the reset link
-                if($stmt->rowCount() >0){ 
-                    $row = $stmt->fetch();
-                    $db_id = $row["id"];
-                    $to = $row["email"];
-                    $headers = "From : shopmeex1@gmail.com "  ;
-                    $subject="Password reset link";
-                    $headers .="MIME-Version:1.0"."\r\n";
-                    $headers .="Contents-type:text/html;CHARSET=UTF-8"."\r\n";
-                    $headers .= ' From:ShopMeex Contact Form <shopmeex1@gmail.com>';
-                    $body="Click here 'http://localhost/shopmeex/customer/reset.php?email=$email' to reset your password.";
-
-    
-                    if (mail($to, $subject, $body, $headers)) 
-                         echo "<script>alert('Password reset link has sent to your email.');</script>"; 
-                    else 
-                          echo "<script>alert('email sending fail.');</script>"; 
-                             
-                            
-                        
-                       
-                 }       
-                    
-                else
-                    $msg = "No account found with that username.";
-            
-            
-        
+    $msg = '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $email = trim($_POST['user-reset'] ?? '');
+        try {
+            $stmt = $db->prepare('SELECT email FROM users WHERE email = ?');
+            $stmt->execute([$email]);
+            if ($to = $stmt->fetchColumn()) {
+                $token = bin2hex(random_bytes(32));
+                $db->prepare('DELETE FROM password_resets WHERE email = ?')->execute([$to]);
+                $db->prepare('INSERT INTO password_resets (token_hash, email, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))')
+                   ->execute([hash('sha256', $token), $to]);
+                // Adresse fixe (variable APP_URL) : on ne se fie pas à l'en-tête Host.
+                $base = rtrim(getenv('APP_URL') ?: 'http://localhost/Ashop', '/');
+                @mail($to, 'Réinitialisation du mot de passe', "Lien valable 1 heure :\n$base/customer/reset.php?token=$token", "Content-Type: text/plain; charset=UTF-8");
+            }
+            // Même réponse que le compte existe ou non.
+            $msg = 'Si un compte existe avec cet e-mail, un lien vient d’être envoyé.';
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+            $msg = 'Service indisponible : exécutez la migration 003.';
+        }
     }
 ?>
 

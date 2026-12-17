@@ -76,7 +76,7 @@
                                     $hour = time()+3600 ;   //3600=1hour
 
                                     setcookie('email', $email, $hour);
-                                    setcookie('password', $_POST["password"], $hour);
+                                    setcookie('password', '', time() - 3600);
                             }
                             else {
                                 setcookie("email","");
@@ -108,7 +108,7 @@
                                     $hour = time()+3600 ;   //3600=1hour
 
                                     setcookie('email', $email, $hour);
-                                    setcookie('password', $_POST["password"], $hour);
+                                    setcookie('password', '', time() - 3600);
                             }
                             else {
                                 setcookie("email","");
@@ -195,12 +195,12 @@
 								<form action="login.php" method="post">
                                     <div class="form-group">
                                         <label for="email">Username / E-Mail<span>*</span></label>
-                                        <input name="login" type="text" placeholder="E-mail" value="<?php echo (isset($_COOKIE['email'])) ? $_COOKIE['email']: ''?>" required >
+                                        <input name="login" type="text" placeholder="E-mail" value="<?php echo htmlspecialchars($_COOKIE['email'] ?? '', ENT_QUOTES); ?>" required >
                                     <p class="error-form"><?php echo $emailErr; ?></p>
                                     </div>
                                     <div class="form-group">
                                         <label for="password">Password<span>*</span></label>
-                                        <input name="password" type="password" placeholder="Password"  id="password" value="<?php echo (isset($_COOKIE['password'])) ? $_COOKIE['password']: ''?>" required>
+                                        <input name="password" type="password" placeholder="Password"  id="password" value="" required>
                                         <p class="error-form"><?php echo $passErr; ?></p>
                                     </div>
                                     <div class="form-group">

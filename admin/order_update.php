@@ -12,7 +12,7 @@ $status = filter_input(INPUT_POST, 'order_status', FILTER_VALIDATE_INT);
 $tracking = trim($_POST['yalidine_tracking_code'] ?? '');
 if (!$orderId || !in_array($status, [1, 2, 3, 4], true) || strlen($tracking) > 100) {
     $_SESSION['error'] = 'Informations de commande invalides.';
-    header('Location: admin.php');
+    header('Location: orders.php');
     exit();
 }
 
@@ -26,6 +26,6 @@ try {
     $_SESSION['error'] = 'Appliquez la migration 002 avant de modifier le suivi Yalidine.';
 }
 $pdo->close();
-header('Location: admin.php');
+header('Location: orders.php');
 exit();
 ?>

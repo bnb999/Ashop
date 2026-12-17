@@ -1,34 +1,34 @@
 <?php
 	include 'includes/session.php';
-	$email=$passErr='';
-	if(isset($_GET['email']))
-		$email=$_GET['email'];
-	
-	
-	if($_SERVER['REQUEST_METHOD']=='POST'){
-		$password=$_POST['password'];
-		$confirmpassword=$_POST['confirmpassword'];
-		if($password!=$confirmpassword)
-			$msg="Sorry,password didnt match";
-		else {
-			 $salt="^%r8yuyg";//create our salt; salt is special String added to password // way of encrption on database;
-             $password = sha1(filter_var($password.$salt, FILTER_SANITIZE_STRING));// sha1 function to transform the password into long String; known as hashing method;
-			 $stmt=$db->prepare('UPDATE users set 
-			 password=?
-			 where email=?');
-			 if($stmt->execute(array($password,$email))){
-			 echo "<script>alert('Password updated success.');</script>";
-			 
-echo "<script>window.open('login.php','_self')</script>";
-			 
-			}
-			
+	$token = (string)($_GET['token'] ?? '');
+	$email = '';
+	try {
+		$q = $db->prepare('SELECT email FROM password_resets WHERE token_hash = ? AND expires_at > NOW()');
+		$q->execute([hash('sha256', $token)]);
+		$email = (string)$q->fetchColumn();
+	} catch (PDOException $e) {
+		error_log($e->getMessage());
 	}
+	if ($token === '' || $email === '') {
+		http_response_code(403);
+		exit('Lien invalide ou expiré. <a href="forgotpass.php">Demander un nouveau lien</a>');
 	}
-	
-	
-
-
+	if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+		$password = $_POST['password'] ?? '';
+		if (strlen($password) < 8) {
+			$msg = 'Le mot de passe doit contenir au moins 8 caractères.';
+		} elseif ($password !== ($_POST['confirmpassword'] ?? '')) {
+			$msg = 'Les mots de passe ne correspondent pas.';
+		} else {
+			// Format attendu par la page de connexion actuelle.
+			$hash = sha1(filter_var($password . '^%r8yuyg', FILTER_SANITIZE_STRING));
+			$db->prepare('UPDATE users SET password = ? WHERE email = ?')->execute([$hash, $email]);
+			$db->prepare('DELETE FROM password_resets WHERE email = ?')->execute([$email]);
+			header('Location: login.php');
+			exit();
+		}
+	}
+	$email = htmlspecialchars($email, ENT_QUOTES);
 ?>
 <!DOCTYPE html>
 	<html>

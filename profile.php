@@ -78,7 +78,8 @@
 
 		    if (isset($_FILES['profile_pic']) && $_FILES['profile_pic']['error'] == 0) {
 	    		$target_dir = "images/users/";
-				$target_file = $target_dir . basename($_FILES["profile_pic"]["name"]);
+				$newPicture = bin2hex(random_bytes(10)) . '.' . strtolower(pathinfo($_FILES["profile_pic"]["name"], PATHINFO_EXTENSION));
+				$target_file = $target_dir . $newPicture;
 				$uploadOk = 1;
 				$imageFileType = strtolower(pathinfo($target_file,PATHINFO_EXTENSION));
 
@@ -118,7 +119,7 @@
 					  	try
 					        {
 					            $sql = $db->prepare('UPDATE users SET picture=? WHERE id=?');
-					            $sql->bindValue(1, basename($_FILES["profile_pic"]["name"]));
+					            $sql->bindValue(1, $newPicture);
 					            $sql->bindValue(2, $_SESSION['id']);
 					            if ($sql->execute()) {
 					            	$prodEditErrors.="<div class='message' role='alert'><strong>Your Profile Picture</strong>&nbsp;has been updated!</div>";

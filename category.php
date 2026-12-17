@@ -1,4 +1,5 @@
 <?php
+    require_once __DIR__ . '/includes/stars.php';
     include "includes/session.php";
    if (isset($_GET['category'])) {
     $categoryKey=$_GET['category'];
@@ -293,24 +294,8 @@
                                     <a href='product.php?product=".$row['slug']."'>".$row['name']."</a>
                                                                     </h3>
                                     <div class='product-price-rating'>
-                                        <span title='Price'>$".number_format($row['price'], 2)."</span>
-                                        <ul title='Rating'>
-                                            <li class='stars-active' style='width:".(round((float)$row['average_rating'], 1) * 20)."%'>";
-
-                                            for ($i=1;$i<=5;$i++){
-                                                echo "<i class='fa fa-star'></i>\n";
-                                            }
-                                                
-
-                                            echo "</li>
-                                            <li>
-                                                <i class='fa fa-star'></i>
-                                                <i class='fa fa-star'></i>
-                                                <i class='fa fa-star'></i>
-                                                <i class='fa fa-star'></i>
-                                                <i class='fa fa-star'></i>
-                                            </li>
-                                        </ul>
+                                        <span title='Price'>".number_format($row['price'], 2)." دج</span>
+                                        ".site_stars($row['average_rating'])."
                                         <small>".number_format((float)$row['average_rating'], 1)."/5 (".(int)$row['review_count']." avis)</small>
                                     </div>
                                 </div>
