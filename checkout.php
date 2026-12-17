@@ -1,6 +1,21 @@
 <?php
 
     include 'includes/session.php';
+    require_once 'includes/marketplace.php';
+    $wilayas = algeria_wilayas();
+    $selectedWilayaCode = '';
+    $commissionPercent = get_marketplace_commission($db);
+    $marketplaceMigrationReady = false;
+    try {
+        $userColumns = $db->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
+        $orderColumns = $db->query('SHOW COLUMNS FROM placed_orders')->fetchAll(PDO::FETCH_COLUMN);
+        $itemColumns = $db->query('SHOW COLUMNS FROM orders_items')->fetchAll(PDO::FETCH_COLUMN);
+        $marketplaceMigrationReady = in_array('wilaya_code', $userColumns, true)
+            && in_array('buyer_id', $orderColumns, true)
+            && in_array('unit_price', $itemColumns, true);
+    } catch (PDOException $e) {
+        error_log($e->getMessage());
+    }
 
     if(!isset($_SESSION['id'])){
         header('Location: customer/login.php');
@@ -11,6 +26,9 @@
     $stmt = $db->prepare("SELECT COUNT(*) AS numrows FROM cart WHERE user_id=:user_id");
     $stmt->execute(['user_id'=>$user['id']]);
     $cartCount = $stmt->fetch();
+    $subtotalQuery = $db->prepare('SELECT COALESCE(SUM(p.price * c.quantity), 0) FROM cart c JOIN products p ON p.id = c.product_id WHERE c.user_id = :user_id');
+    $subtotalQuery->execute(['user_id' => $user['id']]);
+    $subTotal = (float)$subtotalQuery->fetchColumn();
 
     if ($cartCount['numrows'] < 1) {
         header('Location: cart.php');
@@ -34,6 +52,17 @@
             $zipCode = $results['postal'];
             $state = $results['state'];
             $country = $results['country'];
+            if (!empty($results['wilaya_code']) && isset($wilayas[$results['wilaya_code']])) {
+                $selectedWilayaCode = $results['wilaya_code'];
+            } else {
+                $selectedWilayaCode = '';
+                foreach ($wilayas as $wilayaCode => $wilayaName) {
+                    if (strcasecmp(trim($state), $wilayaName) === 0) {
+                        $selectedWilayaCode = $wilayaCode;
+                        break;
+                    }
+                }
+            }
         }
     } else if(isset($_SESSION['id']) && !isset($_SESSION['cart'])) {
         header('Location: cart.php');
@@ -77,6 +106,7 @@
             if (empty($prodEditErrors) && $cpt == 0) {
                 try
                     {
+                        $db->beginTransaction();
                         $_POST['fname'] = str_replace(' ', '',$_POST['fname']);
                         $_POST['lname'] = str_replace(' ', '',$_POST['lname']);
                         $_POST['phone_num'] = str_replace(' ', '',$_POST['phone_num']);
@@ -89,13 +119,21 @@
                         $sql->bindValue(4, $_POST['phone_num']);
                         $sql->bindValue(5, $_POST['address-1']);
                         $sql->bindValue(6, $_POST['country_name']);
-                        $sql->bindValue(7, $_POST['state-province']);
+                        $selectedWilayaCode = $_POST['state-province'] ?? '';
+                        if (!isset($wilayas[$selectedWilayaCode])) {
+                            throw new RuntimeException('Veuillez sélectionner une wilaya algérienne.');
+                        }
+                        $sql->bindValue(7, $wilayas[$selectedWilayaCode]);
                         $sql->bindValue(8, $_POST['address-2']);
                         $sql->bindValue(9, $_POST['town']);
                         $sql->bindValue(10, $_POST['zip-code']);
                         $sql->bindValue(11, $_SESSION['id']);
                         $sql->execute();
                         unset($sql);
+                        if ($marketplaceMigrationReady) {
+                            $saveWilaya = $db->prepare('UPDATE users SET wilaya_code = :code WHERE id = :id');
+                            $saveWilaya->execute(['code' => $selectedWilayaCode, 'id' => $_SESSION['id']]);
+                        }
 
                         if (isset($_POST['order_notes']) && !empty($_POST['order_notes'])) {
                             $orderNotes = $_POST['order_notes'];
@@ -103,39 +141,33 @@
                             $orderNotes = '';
                         }
 
-                        if (isset($_POST['pay_meth']) && !empty($_POST['pay_meth'])) {
-                            $payMethod = $_POST['pay_meth'];
-                            echo $payMethod;
-                        } else {
-                            $payMethod = '';
-                            echo $payMethod;
-                        }
+                        $payMethod = 'cash on delivery';
+                        $deliveryMethod = ($_POST['delivery_method'] ?? '') === 'pickup' ? 'pickup' : 'yalidine_manual';
+                        $couponFlag = (!empty($_SESSION['cart']['used_coupons']) && count($_SESSION['cart']['used_coupons']) > 0) ? '1' : '-1';
+                        $commissionAmount = round($subTotal * $commissionPercent / 100, 2);
 
-                        $stmt = $db->prepare("INSERT INTO placed_orders(order_name, order_email, order_status, coupon_used, order_notes, payment_method) VALUES (?, ?, ?, ?, ?, ?)");
-                        $stmt->bindValue(1, $_SESSION['username']);
-                        $stmt->bindValue(2, $_SESSION['email']);
-                        $stmt->bindValue(3, '1');
-                         if (!empty($_SESSION['cart']['used_coupons']) && count($_SESSION['cart']['used_coupons']) > 0) {
-                            $stmt->bindValue(4, '1');
+                        if ($marketplaceMigrationReady) {
+                            $stmt = $db->prepare('INSERT INTO placed_orders (order_name, order_email, order_status, coupon_used, order_notes, payment_method, buyer_id, billing_wilaya_code, delivery_method, subtotal_amount, commission_amount, currency) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+                            $stmt->execute([$_SESSION['username'], $_SESSION['email'], $couponFlag, $orderNotes, $payMethod, $_SESSION['id'], $selectedWilayaCode, $deliveryMethod, $subTotal, $commissionAmount, 'DZD']);
                         } else {
-                            $stmt->bindValue(4, '-1');
+                            $stmt = $db->prepare('INSERT INTO placed_orders (order_name, order_email, order_status, coupon_used, order_notes, payment_method) VALUES (?, ?, 1, ?, ?, ?)');
+                            $stmt->execute([$_SESSION['username'], $_SESSION['email'], $couponFlag, $orderNotes, $payMethod]);
                         }
-                        $stmt->bindValue(5, $orderNotes);
-                        $stmt->bindValue(6, $payMethod);
-                        $stmt->execute();
-                        
-                        $sql_1 = $db->prepare('SELECT order_id FROM placed_orders ORDER BY order_id DESC LIMIT 1');
-                        $sql_1->execute();
-                        $orderID = $sql_1->fetch(PDO::FETCH_ASSOC);
+                        $orderId = (int)$db->lastInsertId();
 
-                        $sql_2 = $db->prepare('SELECT * FROM cart LEFT JOIN placed_orders ON 1 WHERE user_id=? AND order_id=?');
+                        $sql_2 = $db->prepare('SELECT c.*, p.price AS current_price FROM cart c JOIN products p ON p.id = c.product_id WHERE c.user_id = ?');
                         $sql_2->bindValue(1, $_SESSION['id']);
-                        $sql_2->bindValue(2, $orderID['order_id']);
                         $sql_2->execute();
 
                         foreach($sql_2 as $key) {
-                            $sql_3 = $db->prepare('INSERT INTO orders_items(order_id, product_id, quantity, usedcoupon_code) VALUES (?, ?, ?, ?)');
-                            $sql_3->bindValue(1, $key['order_id']);
+                            $unitPrice = (float)$key['current_price'];
+                            $lineCommission = round($unitPrice * (int)$key['quantity'] * $commissionPercent / 100, 2);
+                            if ($marketplaceMigrationReady) {
+                                $sql_3 = $db->prepare('INSERT INTO orders_items(order_id, product_id, quantity, usedcoupon_code, unit_price, commission_percent, commission_amount) VALUES (?, ?, ?, ?, ?, ?, ?)');
+                            } else {
+                                $sql_3 = $db->prepare('INSERT INTO orders_items(order_id, product_id, quantity, usedcoupon_code) VALUES (?, ?, ?, ?)');
+                            }
+                            $sql_3->bindValue(1, $orderId);
                             $sql_3->bindValue(2, $key['product_id']);
                             $sql_3->bindValue(3, $key['quantity']);
                             
@@ -160,17 +192,26 @@
                             } else {
                                 $sql_3->bindValue(4, '-1');
                             }
+                            if ($marketplaceMigrationReady) {
+                                $sql_3->bindValue(5, $unitPrice);
+                                $sql_3->bindValue(6, $commissionPercent);
+                                $sql_3->bindValue(7, $lineCommission);
+                            }
                             $sql_3->execute();
                         }
-                        $_SESSION['totalAmount'] = $_SESSION['cart']['total'];
+                        $_SESSION['totalAmount'] = $subTotal;
                         $sql_4 = $db->prepare("DELETE FROM cart WHERE user_id=:ident");
                         $sql_4->bindParam(':ident', $_SESSION['id'], PDO::PARAM_STR);
                         $sql_4->execute();
+                        $db->commit();
                         header('Location: place_order.php');
                         exit();
                     }
-                    catch(PDOException $e)
+                    catch(Throwable $e)
                     {
+                        if ($db->inTransaction()) {
+                            $db->rollBack();
+                        }
                         echo "Error: " . $e->getMessage();
                     }
             }
@@ -261,12 +302,14 @@
                                 </div>
                                 <div class="col-401">
                                     <div class="form-group">
-                                        <label for="country">Country <span>*</span></label>
-                                        <select name="country_name" id="country">
+                                        <label for="country-display">Pays <span>*</span></label>
+                                        <input type="hidden" name="country_name" value="DZ">
+                                        <span class="country-fixed" id="country-display">Algérie — livraison nationale uniquement</span>
+                                        <select id="legacy-country" hidden disabled>
                                             <option value="AF">Afghanistan</option>
                                             <option value="AX">Åland Islands</option>
                                             <option value="AL">Albania</option>
-                                            <option value="DZ">Algeria</option>
+                                            <option value="DZ" selected>Algérie</option>
                                             <option value="AS">American Samoa</option>
                                             <option value="AD">Andorra</option>
                                             <option value="AO">Angola</option>
@@ -513,15 +556,12 @@
                                 </div>
                                 <div class="col-401">
                                     <div class="form-group">
-                                        <label for="state-province">State / Divition<span>*</span></label>
+                                        <label for="state-province">Wilaya<span>*</span></label>
                                         <select name="state-province" id="state-province">
-                                            <option value="state" selected="selected">New York</option>
-                                            <option>Los Angeles</option>
-                                            <option>Chicago</option>
-                                            <option>Houston</option>
-                                            <option>San Diego</option>
-                                            <option>Dallas</option>
-                                            <option>Charlotte</option>
+                                            <option value="">Choisir une wilaya</option>
+                                            <?php foreach ($wilayas as $code => $name): ?>
+                                                <option value="<?php echo htmlspecialchars($code, ENT_QUOTES, 'UTF-8'); ?>" <?php echo (($selectedWilayaCode ?? '') === $code) ? 'selected' : ''; ?>><?php echo htmlspecialchars($code . ' — ' . $name, ENT_QUOTES, 'UTF-8'); ?></option>
+                                            <?php endforeach; ?>
                                         </select>
                                     </div>
                                 </div>
@@ -601,7 +641,7 @@
                                                         <strong>×&nbsp;<?php echo $row['cq'];?></strong>
                                                         <span> دج <?php echo $row['price']*$row['cq']?>.00</span>
                                                     </li>
-                                                <?php $subTotal += $row['price']*$row['cq']; }
+                                                <?php }
                                     		} catch(PDOException $e){
                                     				echo "Error: " . $e->getMessage();
                                     		}
@@ -622,6 +662,20 @@
                                             <div class="custom-control-label"> Cash On Delivery</div>
                                         </label>
                                     </div>
+                                    <div class="checkbox payment-coming-soon">
+                                        <label><input type="checkbox" disabled> Carte Edahabia — bientôt disponible après activation du prestataire de paiement.</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="single-widget">
+                                <h2>Livraison</h2>
+                                <div class="content">
+                                    <label for="delivery-method">Mode d’expédition</label>
+                                    <select name="delivery_method" id="delivery-method">
+                                        <option value="yalidine_manual">Yalidine — suivi saisi par l’administration</option>
+                                        <option value="pickup">Remise en main propre</option>
+                                    </select>
+                                    <small>L’API Yalidine sera activée dès que les accès marchands seront configurés.</small>
                                 </div>
                             </div>
                             <!--/ End Order Widget -->

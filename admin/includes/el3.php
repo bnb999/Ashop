@@ -6,7 +6,7 @@
                Sales in July
                </h5>
                <h6>
-                   $5484.5
+                   5 484,50 دج
                </h6>
             </div>
             <div class="col">
@@ -14,12 +14,12 @@
                     Direct Sales
                 </h5>
                 <h6>
-                    $1547
+                    1 547 دج
                 </h6>
             </div>
             <div class="col">
                 <h5>referal</h5>
-                <h6>$8541</h6>
+                <h6>8 541 دج</h6>
             </div>
         </div>
         <div style="max-width:380px;" class="line-chart">

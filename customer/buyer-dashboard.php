@@ -2,7 +2,7 @@
 
     include 'includes/session.php';
 
-    if(($_SESSION["type"] == 3) && ($_SESSION["loggedin"] == true)) {
+    if(in_array((int)($_SESSION['type'] ?? 0), [3, 4], true) && ($_SESSION["loggedin"] == true)) {
 
         $getUser = $db->prepare("SELECT * FROM users WHERE email = ?");
         $getUser->execute(array($_SESSION["email"]));

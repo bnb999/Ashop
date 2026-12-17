@@ -1,11 +1,11 @@
 <?php
     include "includes/session.php";
    if (isset($_GET['category'])) {
-    $slug=$_GET['category'];
+    $categoryKey=$_GET['category'];
     
     }
     else {
-        $slug="Digital-Goods";
+        $categoryKey = 'digital-goods';
     }
 
 
@@ -16,8 +16,13 @@
 
 
 
-        $stmt = $db->prepare("SELECT * from category WHERE slug = :slug");
-        $stmt->execute(['slug' => $slug]);//id category;
+        if (ctype_digit((string)$categoryKey)) {
+            $stmt = $db->prepare("SELECT * FROM category WHERE id = :id");
+            $stmt->execute(['id' => (int)$categoryKey]);
+        } else {
+            $stmt = $db->prepare("SELECT * FROM category WHERE LOWER(REPLACE(name, ' ', '-')) = LOWER(:slug)");
+            $stmt->execute(['slug' => $categoryKey]);
+        }
         if ($stmt->rowCount()==0) {
             header("location: 404.php");
             exit();
@@ -29,14 +34,18 @@
 
 
          if ($_SERVER['REQUEST_METHOD']=='POST'){
-                $stmt=$db->prepare("SELECT * from products where category_id=:catid AND price <=:max AND price >=:min ");
+                $stmt=$db->prepare("SELECT p.*, COALESCE(AVG(r.rating), 0) AS average_rating, COUNT(r.id) AS review_count
+                    FROM products p LEFT JOIN review r ON r.product_id = p.id
+                    WHERE p.category_id=:catid AND p.price <=:max AND p.price >=:min GROUP BY p.id");
                 $stmt->execute(['catid'=>$category['id'],'max'=>$_POST['max'],'min'=>$_POST['min']]);
                 $products= $stmt->fetchAll();
                 $numberproduct=$stmt->rowCount();
 
         }
         else {
-            $stmt=$db->prepare("SELECT * from products where category_id=:catid  ");
+            $stmt=$db->prepare("SELECT p.*, COALESCE(AVG(r.rating), 0) AS average_rating, COUNT(r.id) AS review_count
+                FROM products p LEFT JOIN review r ON r.product_id = p.id
+                WHERE p.category_id=:catid GROUP BY p.id");
             $stmt->execute(['catid'=>$category['id']]);
             $products= $stmt->fetchAll();
             $numberproduct=$stmt->rowCount();
@@ -69,18 +78,16 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title><?php echo $category['name']; ?> | shopmeextest Online Store</title>
         <link rel="icon" href="images/favicon.png">
-        <link rel="stylesheet" type="text/css" href="css/style.css">
-        <link rel="stylesheet" type="text/css" href="css/productstyle.css">
+        <link rel="stylesheet" type="text/css" href="css/style.css?v=20261217">
+        <link rel="stylesheet" type="text/css" href="css/productstyle.css?v=20261217">
         <link rel="stylesheet" type="text/css" href="css/souscat.css">
         <link rel="stylesheet" type="text/css" href="FontAwesome/css/all.css">
-        <link rel="stylesheet" type="text/css" href="css/reapeatingstyle.css">
         <link rel="stylesheet" type="text/css" href="css/category.css">
-        <link rel="stylesheet" type="text/css" href="css/color/color.css">
         <script src="js/jquery-3.4.1.min.js"></script>
         <link rel="stylesheet" type="text/css" href="FontAwesome/css/themify.css">
         <link rel="stylesheet" type="text/css" href="css/reapeatingStyle.css">
         <link rel="stylesheet" type="text/css" href="css/popup.css">
-        <link rel="stylesheet" type="text/css" href="css/responsive.css">
+        <link rel="stylesheet" type="text/css" href="css/responsive.css?v=20261217">
         <style>
             @font-face {
                 font-family : themify;
@@ -136,21 +143,13 @@
                                         <ul id="catsou-pan">
 
 
-                                    <?php 
-                                    <!--foreach ($categories as $row ){   
-                                      echo  
-                                      "<li class='navi-item'>
-                                            <a class='navi-link' data-toggle='tab' href='".'category.php?category='.$row['slug']."' role='tab' ariaselected='false'>".$row['name']."</a>
-<ul class=" hide cmohul">
-                                                            <li > blalala</li>
-                                                            <li > blalala</li>
-                                                            <li > blalala</li>
-                                                            <li > blalala</li>
-                                                </ul>
-                                        </li>";
-                                    }
-
-                                ?>
+                                    <?php foreach ($categories as $row): ?>
+                                        <li class="navi-item">
+                                            <a class="navi-link" href="category.php?category=<?php echo (int)$row['id']; ?>">
+                                                <?php echo htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'); ?>
+                                            </a>
+                                        </li>
+                                    <?php endforeach; ?>
                                      
                                     </ul>
 
@@ -174,11 +173,11 @@
                                                 <div class="min flexdemi">
                                                     <label name="min">min
     
-      </label><input type="text" class="input-price" name="min" placeholder="$0">
+    </label><input type="text" class="input-price" name="min" placeholder="0 دج">
     </div>
     <div class="max flexdemi">
         <label name="max">max</label>
-        <input type="number" class="input-price" name="max" placeholder="$0">
+        <input type="number" class="input-price" name="max" placeholder="0 دج">
     </div>
 
     <a style="padding: 0 0 10px 0;" class="submit-price" href="#">
@@ -296,9 +295,9 @@
                                     <div class='product-price-rating'>
                                         <span title='Price'>$".number_format($row['price'], 2)."</span>
                                         <ul title='Rating'>
-                                            <li class='stars-active'>";
+                                            <li class='stars-active' style='width:".(round((float)$row['average_rating'], 1) * 20)."%'>";
 
-                                            for ($i=1;$i<=$row['total_rating']+6;$i++){
+                                            for ($i=1;$i<=5;$i++){
                                                 echo "<i class='fa fa-star'></i>\n";
                                             }
                                                 
@@ -312,6 +311,7 @@
                                                 <i class='fa fa-star'></i>
                                             </li>
                                         </ul>
+                                        <small>".number_format((float)$row['average_rating'], 1)."/5 (".(int)$row['review_count']." avis)</small>
                                     </div>
                                 </div>
                             </div>
@@ -884,7 +884,7 @@
                         <small class="orders">132 orders </small>
                     </div>
                     <div class="priceside">
-                        <var class="price">$815.00</var>
+                        <var class="price">815 دج</var>
                         <span class="contity">/per kg</span>
                     </div>
                     <p>Here goes description consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco </p>
@@ -901,7 +901,7 @@
                         <dd class="Color">Brown</dd>
                         <br>
                         <dt class="Delivery">Delivery</dt>
-                        <dd class="Delivery">Algerie, and Europe </dd>
+                        <dd class="Delivery">Livraison en Algérie</dd>
                     </dl>
                     <div class="bottom">
                         <div class="more">
@@ -928,23 +928,29 @@
     <!-- End Footer -->
     <script>
         const selected = document.querySelector(".option-selected");
-const optionsContainer = document.querySelector(".options-container");
+        const optionsContainer = document.querySelector(".options-container");
+        const optionsList = document.querySelectorAll(".option");
 
-const optionsList = document.querySelectorAll(".option");
+        if (selected && optionsContainer) {
+            selected.addEventListener("click", () => {
+                optionsContainer.classList.toggle("active-option");
+            });
 
-selected.addEventListener("click", () => {
-  optionsContainer.classList.toggle("active-option");
-});
-
-optionsList.forEach(o => {
-  o.addEventListener("click", () => {
-    selected.innerHTML = o.querySelector("label").innerHTML;
-    optionsContainer.classList.remove("active-option");
-  });
-});
+            optionsList.forEach(option => {
+                option.addEventListener("click", () => {
+                    const label = option.querySelector("label");
+                    if (label) {
+                        selected.textContent = label.textContent;
+                    }
+                    optionsContainer.classList.remove("active-option");
+                });
+            });
+        }
         </script>
     <script src="js/popup.js"></script>
     <script src="js/TweenMax.min.js"></script>
+    <script src="js/jquery.nice-select.js"></script>
+    <script src="js/owl.carousel.min.js"></script>
     <script src="js/custom.js"></script>
     <script src="js/product.js"></script>
         <script>

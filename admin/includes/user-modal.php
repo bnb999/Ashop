@@ -106,13 +106,6 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="edit_password" class="col-sm-3 control-label">Password</label>
-
-                    <div class="input">
-                      <input type="password" class="form-control" id="edit_password" name="password">
-                    </div>
-                </div>
-                <div class="form-group">
                     <label for="edit_firstname" class="col-sm-3 control-label">Firstname</label>
 
                     <div class="input">
@@ -138,6 +131,16 @@
 
                     <div class="input">
                       <input type="text" class="form-control" id="edit_contact" name="contact">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="edit_type" class="col-sm-3 control-label">Rôle</label>
+                    <div class="input">
+                      <select class="form-control" id="edit_type" name="type">
+                        <option value="2">Vendeur</option>
+                        <option value="3">Acheteur</option>
+                        <option value="4">Acheteur + vendeur</option>
+                      </select>
                     </div>
                 </div>
                <div class="modal-footer">

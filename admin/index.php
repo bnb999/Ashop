@@ -60,7 +60,7 @@ include "./table.php";
 								<div class="peers1 flex">
 									<div class="peer1">  
 										<div class="logo">
-											<img width="40px" height="40px" src="images/Logo-header.png" alt="">
+											<img class="admin-logo" src="images/Logo-header.png" alt="ShopMeex administration" width="110" height="41">
 										</div>
 									</div>
 									<div class="title flex">

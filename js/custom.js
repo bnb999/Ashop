@@ -147,8 +147,8 @@ $('p.stars a').click(function(e) {
     var hiddenSelect = $(this).closest("#respond").find("#rating");
     var paraStars = $(this).closest(".stars");
     hiddenSelect.val(currentStar.text());
-    currentStar.siblings("a").removeClass("active");
-    currentStar.addClass("active");
+    paraStars.find("a").removeClass("active");
+    currentStar.prevAll("a").addBack().addClass("active");
     paraStars.addClass("selected");
 });
 $("body").on("init", ".tabs-wrapper, .tabs", function() {

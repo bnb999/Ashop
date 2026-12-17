@@ -1,5 +1,4 @@
-
-    <meta charset="UTF-8">
+<meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     
@@ -13,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../css/themify-icons.css">
     <link rel="stylesheet" type="text/css" href="../css/nice-select.css">
     <link rel="stylesheet" type="text/css" href="../css/lightcase.css">
-    <link rel="stylesheet" type="text/css" href="../css/style.css">
-    <link rel="stylesheet" type="text/css" href="../css/responsive.css">
+    <link rel="stylesheet" type="text/css" href="../css/style.css?v=20261217">
+    <link rel="stylesheet" type="text/css" href="../css/responsive.css?v=20261217">
 </head>
 
 <body>
@@ -57,8 +56,7 @@
                         <li class="dropdown-menu1">
                             <a href="#"> دج <i class="fas fa-angle-down"></i></a>
                             <ul class="dropdown-list">
-                                <li><a href="#">USD</a></li>
-                                <li><a href="#">EUR</a></li>
+                                <li><span>DZD · دج</span></li>
                             </ul>
                             <div class="clearfix"></div>
                         </li>
@@ -78,7 +76,7 @@
                     <div class="wrapper">
                         <div class="logo-container">
                             <a href="../index.php">
-                                <img src="../images/Logo-header.png" class="logo">
+                                <img src="../images/Logo-header.png" class="logo" alt="ShopMeex" width="170" height="72">
                             </a>
                         </div>
 
@@ -172,6 +170,12 @@
                                                         else if ($_SESSION['type']==3){
                                                             echo '<div><a href="buyer-dashboard.php?user='.$_SESSION["username"].'">My Account</a><i class="fa fa-angle-down"></i></div>';
                                                             echo '<small class="text-muted"><a                      href="logout.php">Logout</a></small>';
+                                                        }
+                                                        else if ((int)$_SESSION['type']===4){
+                                                            $accountName = rawurlencode($_SESSION['username']);
+                                                            echo '<div>Mon compte<i class="fa fa-angle-down"></i></div>';
+                                                            echo '<small class="text-muted"><a href="buyer-dashboard.php?user='.$accountName.'">Espace acheteur</a> | <a href="../seller-dashboard.php?user='.$accountName.'">Espace vendeur</a></small>';
+                                                            echo '<small class="text-muted"><a href="logout.php">Déconnexion</a></small>';
                                                         }
                                                         
                                                         else{

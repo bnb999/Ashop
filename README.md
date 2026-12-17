@@ -29,6 +29,18 @@ Aucune installation Composer ou npm n’est nécessaire pour les dépendances ac
 
 > **Important — base de données :** les fichiers SQL présents sur certains postes sont volontairement exclus du dépôt Git, car ils peuvent contenir des données personnelles. Ils ne seront donc pas disponibles après un nouveau clonage. N’importez et ne partagez pas un export avant d’avoir supprimé ou anonymisé ses données personnelles. Il faut obtenir un schéma sûr séparément ou en préparer un avant de lancer toutes les fonctionnalités.
 
+### Relations et intégrité des avis
+
+Après avoir importé votre propre base **anonymisée**, sauvegardez-la puis ouvrez `database/migrations/001_review_integrity.sql` dans phpMyAdmin. Exécutez d’abord les trois requêtes de contrôle : elles doivent toutes retourner `0`. Si c’est le cas, exécutez une seule fois la requête `ALTER TABLE` à la fin du fichier. Elle ajoute une relation entre avis, produits et utilisateurs, et interdit plusieurs avis du même utilisateur pour le même produit. Cette migration n’est pas appliquée automatiquement et n’a pas modifié votre base locale.
+
+### Marketplace Algérie et administration
+
+Après la migration `001`, sauvegardez la base et exécutez une seule fois `database/migrations/002_algeria_marketplace.sql`. Elle ajoute les wilayas de livraison, le statut de suspension, le suivi de colis, les instantanés de prix/commission par ligne et le réglage de commission. La commission initiale est de **5 %**, modifiable dans le dashboard admin entre 0 et 30 %. Les nouveaux comptes de type `4` sont acheteur et vendeur dans le même compte, avec accès aux deux espaces.
+
+Les prix du site sont en dinars algériens (DZD / دج). La livraison Yalidine est proposée en suivi manuel : le numéro de suivi et le statut se gèrent depuis le dashboard. Aucun appel à l’API transporteur n’est effectué sans identifiants marchands. Le paiement à la livraison reste actif. L’option carte Edahabia est indiquée comme indisponible jusqu’à l’obtention d’un contrat et des accès d’un prestataire de paiement agréé; aucune transaction bancaire réelle n’est simulée.
+
+Le dashboard calcule le volume et les commissions à partir des prix enregistrés; le bénéfice net réel ne peut pas être calculé tant que le coût d’achat, les remboursements et les frais de livraison ne sont pas gérés. Les anciennes commandes n’ayant pas d’instantané de prix utilisent le prix actuel du produit comme approximation.
+
 ### Compte administrateur
 
 Créez un compte depuis le formulaire d’inscription du site, puis attribuez-lui le type `1` dans la colonne `type` de la table `users`. Connectez-vous ensuite depuis la page de connexion habituelle pour accéder aux fonctions d’administration. Les types historiques documentés sont : administrateur `1`, vendeur `2`, acheteur `3`, vendeur et acheteur `4` ; le type `0` correspond au webmaster.
@@ -120,4 +132,4 @@ sequenceDiagram
 
 ## État du projet
 
-Le dépôt ne fournit pas encore de script d’installation automatisé ni de jeu de données SQL anonymisé. Les parcours dépendant de la base nécessitent donc une base préparée séparément. Configurez les services de courriel et reCAPTCHA avant d’utiliser les fonctions qui en dépendent.
+Le site comporte des règles adaptatives pour les écrans d’ordinateur, tablette et téléphone ; vérifiez les pages avec vos données et votre navigateur avant mise en production. Le dépôt ne fournit pas de jeu de données SQL anonymisé. Les fichiers d’images, polices et bibliothèques peuvent être référencés par des chemins relatifs distincts dans l’espace client et l’administration : ne supprimez pas de ressource simplement parce qu’elle semble dupliquée. Les gros fichiers non chargés par le navigateur peuvent être retirés lors d’un nettoyage séparé après vérification de toutes les références et sauvegarde. Configurez les services de courriel et reCAPTCHA avant d’utiliser les fonctions qui en dépendent.

@@ -7,25 +7,17 @@
     <link rel="stylesheet" href="css/owl.carousel.min.css">
     <link rel="stylesheet" href="css/souscat.css">
     <link rel="stylesheet" href="css/owl.theme.default.min.css">
-    <link rel="stylesheet" type="text/css" href="css/all.css">
+    <link rel="stylesheet" type="text/css" href="css/all.css?v=20261217">
     <link rel="stylesheet" type="text/css" href="css/productonpromotion.css">
 <link rel="stylesheet" type="text/css" href="css/reapeatingStyle.css">
-    <link rel="stylesheet" type="text/css" href="css/brands.css">
-    <link rel="stylesheet" type="text/css" href="css/solid.css">
+    <link rel="stylesheet" type="text/css" href="css/brands.css?v=20261217">
+    <link rel="stylesheet" type="text/css" href="css/solid.css?v=20261217">
     <link rel="stylesheet" type="text/css" href="css/fontawesome.css">
     <link rel="stylesheet" type="text/css" href="css/themify-icons.css">
     <link rel="stylesheet" type="text/css" href="css/nice-select.css">
     <link rel="stylesheet" type="text/css" href="css/lightcase.css">
-    <link rel="stylesheet" type="text/css" href="css/style.css">
-    <link rel="stylesheet" type="text/css" href="css/responsive.css">
-    <style> 
-    .logo{
-        width:150px;
-         height:100px;
-         position: relative;
-    }
-   
-    </style>
+    <link rel="stylesheet" type="text/css" href="css/style.css?v=20261217">
+    <link rel="stylesheet" type="text/css" href="css/responsive.css?v=20261217">
 </head>
 
 
@@ -182,6 +174,12 @@
                                                         else if ($_SESSION['type']==3){
                                                             echo '<div><a href="customer/buyer-dashboard.php?user='.$_SESSION["username"].'">My Account</a><i class="fa fa-angle-down"></i></div>';
                                                             echo '<small class="text-muted"><a                      href="logout.php">Logout</a></small>';
+                                                        }
+                                                        else if ((int)$_SESSION['type']===4){
+                                                            $accountName = rawurlencode($_SESSION['username']);
+                                                            echo '<div>Mon compte<i class="fa fa-angle-down"></i></div>';
+                                                            echo '<small class="text-muted"><a href="customer/buyer-dashboard.php?user='.$accountName.'">Espace acheteur</a> | <a href="seller-dashboard.php?user='.$accountName.'">Espace vendeur</a></small>';
+                                                            echo '<small class="text-muted"><a href="logout.php">Déconnexion</a></small>';
                                                         }
                                                         
                                                         else{

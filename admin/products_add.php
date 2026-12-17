@@ -8,7 +8,12 @@
 		$category = $_POST['category'];
 		$price = $_POST['price'];
 		$description = $_POST['description'];
-		$filename = $_FILES['photo']['name'];
+		$filename = $_FILES['photo']['name'] ?? '';
+		if (!is_numeric($price) || (float)$price < 0 || trim($name) === '') {
+			$_SESSION['error'] = 'Nom et prix DZD valides requis.';
+			header('location: product.php');
+			exit();
+		}
 
 		$conn = $pdo->open();
 
@@ -21,9 +26,22 @@
 		}
 		else{
 			if(!empty($filename)){
-				$ext = pathinfo($filename, PATHINFO_EXTENSION);
-				$new_filename = $slug.'.'.$ext;
-				move_uploaded_file($_FILES['photo']['tmp_name'], '../images/'.$new_filename);	
+				$allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+				$imageInfo = @getimagesize($_FILES['photo']['tmp_name']);
+				$mime = $imageInfo['mime'] ?? '';
+				if (!isset($allowed[$mime]) || $_FILES['photo']['size'] > 5 * 1024 * 1024) {
+					$_SESSION['error'] = 'Photo invalide (JPG, PNG ou WEBP, 5 Mo maximum).';
+					$pdo->close();
+					header('location: product.php');
+					exit();
+				}
+				$new_filename = $slug.'_'.bin2hex(random_bytes(5)).'.'.$allowed[$mime];
+				if (!move_uploaded_file($_FILES['photo']['tmp_name'], '../images/items/'.$new_filename)) {
+					$_SESSION['error'] = 'Impossible d’enregistrer la photo.';
+					$pdo->close();
+					header('location: product.php');
+					exit();
+				}
 			}
 			else{
 				$new_filename = '';

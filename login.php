@@ -51,10 +51,17 @@
                         $email = $row["email"];
                         $userr=$row["username"];
                         $password = $row["password"];
-                        if($pass==$password){
+                        if($pass===$password && empty($row['is_suspended'])){
                             if($row['type']== 1){
-                            $_SESSION['admin'] = $row['id'];
-                              header("location: admin/admin.php");
+                                                                session_regenerate_id(true);
+                                                                $_SESSION['admin'] = $row['id'];
+                                                                $_SESSION['loggedin'] = true;
+                                                                $_SESSION['id'] = $id;
+                                                                $_SESSION['type'] = 1;
+                                                                $_SESSION['email'] = $email;
+                                                                $_SESSION['username'] = $userr;
+                                                                header('Location: admin/admin.php');
+                                                                exit();
                             } 
                             // Password is correct, so start a new session
                             if(!empty($_POST["remember"])) {
@@ -74,6 +81,7 @@
                             
                             $_SESSION["loggedin"] = true;
                             $_SESSION["id"] = $id;
+                            $_SESSION["type"] = (int)$row["type"];
                             $_SESSION["email"] = $email;
                             $_SESSION["username"]= $userr;
                             //$_SESSION["username"]=$userr;
@@ -84,7 +92,7 @@
                         } else
                             // Display an error message if password is not valid
                             
-                            $passErr = "The password you entered was not valid.";
+                            $passErr = "Identifiants invalides ou compte suspendu.";
                         
                     }
                 } else
@@ -156,8 +164,7 @@
                         <li class="dropdown-menu1">
                             <a href="#"> دج <i class="fas fa-angle-down"></i></a>
                             <ul class="dropdown-list">
-                                <li><a href="#">USD</a></li>
-                                <li><a href="#">EUR</a></li>
+                                <li><span>DZD · دج</span></li>
                             </ul>
                             <div class="clearfix"></div>
                         </li>
@@ -424,7 +431,7 @@
                         <div class="row">
                             <div class="logo">
                                 <a href="index.php">
-                                    <img style="width:300px" src="images/Logo-header.png">
+                                    <img class="footer-logo" src="images/Logo-header.png" alt="ShopMeex">
                                 </a>
                             </div>
         

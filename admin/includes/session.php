@@ -15,4 +15,15 @@
 
 	$pdo->close();
 
+	if(!$admin || (int)$admin['type'] !== 1 || (isset($admin['is_suspended']) && (int)$admin['is_suspended'] === 1)){
+		session_unset();
+		session_destroy();
+		header('location: ../index.php');
+		exit();
+	}
+	$_SESSION['id'] = (int)$admin['id'];
+	if (empty($_SESSION['csrf_token'])) {
+		$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+	}
+
 ?>

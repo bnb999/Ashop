@@ -140,6 +140,7 @@ $(document).ready(function(){
         alert(response.message);
         if(!response.error){
             document.getElementById("commentform").reset();
+            $('p.stars').removeClass('selected').find('a').removeClass('active');
         }
         getReview()
        
@@ -149,14 +150,20 @@ $(document).ready(function(){
 
  
  function getReview(){
+  var productId = $('.commentlist').data('product-id');
+  if (!productId) {
+    return;
+  }
   $.ajax({
     type: 'POST',
     url: 'review_fetch.php',
+    data: { product_id: productId },
     dataType: 'json',
     success: function(response){
       $('.commentlist').html(response.list);
       $('.nbreview').html(response.count);
-
+      $('.average-rating').text(Number(response.average).toFixed(1));
+      $('.product-rating-stars').css('width', (Number(response.average) * 20) + '%');
       
     }
   });

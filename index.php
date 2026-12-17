@@ -15,18 +15,17 @@
         $TopOnProducts = $stmt->fetchAll();
 
         // 4. Nouveautés (Basé sur la date de vue ou date de publication)
-        $stmt = $db->query("SELECT * FROM products ORDER BY date_view DESC LIMIT 12");
+        $stmt = $db->query("SELECT p.*, COALESCE(AVG(r.rating), 0) AS average_rating, COUNT(r.id) AS review_count
+                    FROM products p LEFT JOIN review r ON r.product_id = p.id
+                    GROUP BY p.id ORDER BY p.date_view DESC LIMIT 12");
         $NewProducts = $stmt->fetchAll();
 
         // 5. NOUVEAU TYPE : Les produits les mieux notés par les utilisateurs
         $stmt = $db->query("SELECT * FROM products ORDER BY total_rating DESC LIMIT 6");
         $TopRatedProducts = $stmt->fetchAll();
 
-        // 6. NOUVEAU TYPE : Les produits actuellement en promotion (qui possèdent un coupon actif)
-        $stmt = $db->query("SELECT DISTINCT p.* FROM products p 
-                            INNER JOIN coupons c ON p.id = c.product_id 
-                            WHERE c.end_time >= NOW() LIMIT 8");
-        $PromoProducts = $stmt->fetchAll();
+        // The local coupons table has no product_id/end_time columns yet.
+        $PromoProducts = [];
 
         // 7. Récupération des catégories pour le menu
         $stmt = $db->query("SELECT * FROM category");
@@ -156,7 +155,9 @@
 												<div class='container'>
 													<div class='wrapper'>";
 
-		$stmt=$db->prepare("SELECT * from products where category_id=:catid ORDER BY date_view DESC  limit 8 ");
+        $stmt=$db->prepare("SELECT p.*, COALESCE(AVG(r.rating), 0) AS average_rating, COUNT(r.id) AS review_count
+            FROM products p LEFT JOIN review r ON r.product_id = p.id
+            WHERE p.category_id=:catid GROUP BY p.id ORDER BY p.date_view DESC LIMIT 8");
         $stmt->execute(['catid'=>$row_['id']]);
         $products= $stmt->fetchAll(); 
 														
@@ -232,9 +233,9 @@
                                     <div class='product-price-rating'>
                                         <span title='Price'> دج ".number_format($row['price'], 2)." </span>
                                         <ul title='Rating'>
-                                            <li class='stars-active'>";
+                                            <li class='stars-active' style='width:".(round((float)$row['average_rating'], 1) * 20)."%'>";
 
-                                            for ($i=1;$i<=$row['total_rating'];$i++){
+                                            for ($i=1;$i<=5;$i++){
                                                 echo "<i class='fa fa-star'></i>\n";
                                             }
                                                 
@@ -248,6 +249,7 @@
                                                 <i class='fa fa-star'></i>
                                             </li>
                                         </ul>
+                                        <small>".number_format((float)$row['average_rating'], 1)."/5 (".(int)$row['review_count']." avis)</small>
                                     </div>
                                 </div>
                             </div>
@@ -687,9 +689,9 @@
                                     <div class='product-price-rating'>
                                         <span title='Price'> دج ".number_format($row['price'], 2)."</span>
                                         <ul title='Rating'>
-                                            <li class='stars-active'>";
+                                            <li class='stars-active' style='width:".(round((float)$row['average_rating'], 1) * 20)."%'>";
 
-                                            for ($i=1;$i<=$row['total_rating'];$i++){
+                                            for ($i=1;$i<=5;$i++){
                                                 echo "<i class='fa fa-star'></i>\n";
                                             }
                                                 
@@ -703,6 +705,7 @@
                                                 <i class='fa fa-star'></i>
                                             </li>
                                         </ul>
+                                        <small>".number_format((float)$row['average_rating'], 1)."/5 (".(int)$row['review_count']." avis)</small>
                                     </div>
                                 </div>
                             </div>

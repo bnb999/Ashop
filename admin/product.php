@@ -1,9 +1,6 @@
 <?php include 'includes/session.php';
-$where = '';
-  if(isset($_GET['category'])){
-    $catid = $_GET['category'];
-    $where = 'WHERE category_id ='.$catid;
-  }
+require_once '../includes/marketplace.php';
+$categoryFilter = filter_input(INPUT_GET, 'category', FILTER_VALIDATE_INT);
 ?>
 <?php include 'includes/header-admin.php'; ?>
 <body>
@@ -102,8 +99,12 @@ $where = '';
 
                             try{
                               $now = date('Y-m-d');
-                              $stmt = $conn->prepare("SELECT * FROM products $where");
-                              $stmt->execute();
+                              if ($categoryFilter) {
+                                $stmt = $conn->prepare('SELECT * FROM products WHERE category_id = :category_id ORDER BY id DESC');
+                                $stmt->execute(['category_id' => $categoryFilter]);
+                              } else {
+                                $stmt = $conn->query('SELECT * FROM products ORDER BY id DESC');
+                              }
                               foreach($stmt as $row){
                                 $image = (!empty($row['photo'])) ? '../images/'.$row['photo'] : '../images/noimage.jpg';
                                 $counter = ($row['date_view'] == $now) ? $row['counter'] : 0;
@@ -115,7 +116,7 @@ $where = '';
                                       <span class='pull-right'><a onClick=\"edphot('".$row['id']."','".$row['name']."')\" class='photo' data-toggle='modal' ><i class='fa fa-edit'></i></a></span>
                                     </td>
                                     <td class='view'><a onClick=\"descr('".$row['name']."','".$row['description']."')\" data-toggle='modal'  data-id='".$row['id']."'><i class='fa fa-search'></i> View</a></td>
-                                    <td class='text'>&#36; ".number_format($row['price'], 2)."</td>
+                                    <td class='text'>".format_dzd($row['price'])."</td>
                                     <td class='text'>".$counter."</td>
                                     <td class='tools'>
                                       <button onClick=\"edprod('".$row['id']."','".$row['name']."','".$row['category_id']."','".$row['price']."','".$row['description']."')\" ><i class='fa fa-edit'></i> Edit</button>

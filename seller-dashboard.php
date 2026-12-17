@@ -1,6 +1,31 @@
 <?php
 
     include 'includes/session.php';
+    require_once 'includes/marketplace.php';
+    $commissionPercent = get_marketplace_commission($db);
+    $marketplaceSnapshotsReady = false;
+    try {
+        $orderItemColumns = $db->query('SHOW COLUMNS FROM orders_items')->fetchAll(PDO::FETCH_COLUMN);
+        $marketplaceSnapshotsReady = in_array('unit_price', $orderItemColumns, true)
+            && in_array('commission_amount', $orderItemColumns, true);
+    } catch (PDOException $e) {
+        error_log($e->getMessage());
+    }
+    $salesAggregate = $marketplaceSnapshotsReady
+        ? 'SUM(COALESCE(orders_items.unit_price, products.price) * orders_items.quantity) AS gross_total, SUM(orders_items.commission_amount) AS commission_total'
+        : 'SUM(products.price * orders_items.quantity) AS gross_total, 0 AS commission_total';
+    $sellerNetAmount = static function (array $item) use ($commissionPercent) {
+        if (array_key_exists('gross_total', $item)) {
+            return max(0, (float)$item['gross_total'] - (float)($item['commission_total'] ?? 0));
+        }
+        $quantity = (int)($item['quantity'] ?? $item['qty'] ?? 0);
+        $unitPrice = (float)($item['unit_price'] ?? $item['price'] ?? 0);
+        $gross = $unitPrice * $quantity;
+        $fee = isset($item['commission_amount'])
+            ? (float)$item['commission_amount']
+            : round($gross * $commissionPercent / 100, 2);
+        return max(0, $gross - $fee);
+    };
 
     $pageTitle = 'Home';
 
@@ -55,7 +80,7 @@
                                                                     try {
                                                                         $stmt->execute(['userID'=>$_SESSION['id']]);
                                                                     foreach($stmt as $key) {
-                                                                        $costTotal+=$key['price']*$key['quantity'];
+                                                                        $costTotal += $sellerNetAmount($key);
                                                                     }
                                                                     } catch (PDOException $e) {
                                                                         echo "Error: " . $e->getMessage();
@@ -81,7 +106,7 @@
                                                 try {
                                                     $stmt->execute(['userID'=>$_SESSION['id']]);
                                                     foreach($stmt as $ko) {
-                                                        $monthly_cost+=$ko['price']*$ko['quantity'];
+                                                        $monthly_cost += $sellerNetAmount($ko);
                                                     }
                                                 } catch (PDOException $e) {
                                                     echo "Error: " . $e->getMessage();
@@ -103,7 +128,7 @@
                                                                 try {
                                                                     $stmt->execute(['userIdent'=>$_SESSION['id']]);
                                                                     foreach($stmt as $ko) {
-                                                                        $previous_month_cost+=$ko['price']*$ko['quantity'];
+                                                                        $previous_month_cost += $sellerNetAmount($ko);
                                                                     }
 
                                                                     if ($previous_month_cost != 0) {
@@ -146,11 +171,11 @@
                                                                 $total_price = 0;
                                                                 $top_selling_product_name = '';
                                                                 $top_selling_product_percentage = 0;
-                                                                $stmt = $db->prepare("SELECT *, SUM(quantity) AS qty FROM orders_items LEFT JOIN (SELECT id, name, slug, owner_id, price FROM products) AS products on orders_items.product_id = products.id LEFT JOIN (SELECT order_id AS OrderID, order_date, order_status FROM placed_orders) AS placed_orders ON orders_items.order_id = placed_orders.OrderID WHERE owner_id =:userIdentificateur AND order_status = 4 AND order_date >= DATE_FORMAT(CURDATE() ,'%Y-%m-01') AND order_date <= now() GROUP BY product_id");
+                                                                $stmt = $db->prepare("SELECT products.id, products.name, products.slug, products.owner_id, SUM(orders_items.quantity) AS qty, $salesAggregate FROM orders_items LEFT JOIN (SELECT id, name, slug, owner_id, price FROM products) AS products ON orders_items.product_id = products.id LEFT JOIN (SELECT order_id AS OrderID, order_date, order_status FROM placed_orders) AS placed_orders ON orders_items.order_id = placed_orders.OrderID WHERE products.owner_id = :userIdentificateur AND order_status = 4 AND order_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01') AND order_date <= NOW() GROUP BY products.id");
                                                                 try {
                                                                     $stmt->execute(['userIdentificateur'=>$_SESSION['id']]);
                                                                     foreach($stmt as $keys) {
-                                                                        $total_price=$keys['price']*$keys['qty'];
+                                                                        $total_price=$sellerNetAmount($keys);
                                                                         if ($total_price > $previous_total_price) {
                                                                             $previous_total_price = $total_price;
                                                                             $top_selling_product_name = $keys['name'];
@@ -271,7 +296,7 @@
                                                         </div>
                                                         <div class="wid-stats-icon">
                                                             <span>
-                                                                <i class="fas fa-hand-holding-usd"></i>
+                                                                <i class="fas fa-wallet"></i>
                                                             </span>
                                                         </div>
                                                     </div>
@@ -334,7 +359,7 @@
                                                         data: {
                                                             labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
                                                             datasets: [{
-                                                                label: "Monthly Sales Analytics For <?php echo date('Y'); ?> ($)",
+                                                                label: "Revenus vendeurs nets en DZD — <?php echo date('Y'); ?>",
                                                                 pointRadius: 4,
                                                                 pointBackgroundColor: 'rgba(255,255,255,1)',
                                                                 pointBorderWidth: 2,
@@ -345,12 +370,12 @@
                                                                 data: [<?php
                                                                     for($i=1; $i<13; $i++) {
                                                                         $monthlyEarn = 0;
-                                                                        $stmt = $db->prepare("SELECT *, SUM(quantity) AS qty FROM orders_items LEFT JOIN (SELECT id, name, slug, owner_id, price FROM products) AS products on orders_items.product_id = products.id LEFT JOIN (SELECT order_id AS OrderID, order_date, order_status FROM placed_orders) AS placed_orders ON orders_items.order_id = placed_orders.OrderID WHERE owner_id=:userID AND MONTH(order_date)=:orderMonth AND YEAR(order_date)=:orderYear AND order_status = 4 GROUP BY product_id");
+                                                                        $stmt = $db->prepare("SELECT products.id, products.name, products.slug, products.owner_id, SUM(orders_items.quantity) AS qty, $salesAggregate FROM orders_items LEFT JOIN (SELECT id, name, slug, owner_id, price FROM products) AS products ON orders_items.product_id = products.id LEFT JOIN (SELECT order_id AS OrderID, order_date, order_status FROM placed_orders) AS placed_orders ON orders_items.order_id = placed_orders.OrderID WHERE products.owner_id = :userID AND MONTH(order_date) = :orderMonth AND YEAR(order_date) = :orderYear AND order_status = 4 GROUP BY products.id");
                                                                         try {
                                                                             $stmt->execute(['userID'=>$_SESSION['id'], 'orderMonth'=>$i, 'orderYear'=>date('Y')]);
                                                                             foreach($stmt as $vals) {
                                                                                 if (isset($vals['product_id']) && !empty($vals['product_id'])) {
-                                                                                    $monthlyEarn += $vals['qty'] * $vals['price'];
+                                                                                    $monthlyEarn += $sellerNetAmount($vals);
                                                                                 } else {
                                                                                     $monthlyEarn += 0;
                                                                                 }
@@ -411,9 +436,9 @@
                                                                                     try {
                                                                                         $stmt->execute(['userID'=>$_SESSION['id'], 'yearlyCost'=>date('Y')]);
                                                                                         foreach($stmt as $key) {
-                                                                                            $costTotal+=$key['price']*$key['quantity'];
+                                                                                            $costTotal += $sellerNetAmount($key);
                                                                                         }
-                                                                                        echo $costTotal+500;
+                                                                                        echo $costTotal;
                                                                                     } catch (PDOException $e) {
                                                                                         echo "Error: " . $e->getMessage();
                                                                                     }
@@ -757,7 +782,7 @@
                                                                     $sql = $db->prepare("SELECT * FROM orders_items LEFT JOIN (SELECT id, price, owner_id FROM products) AS products ON orders_items.product_id=products.id WHERE order_id=:orderIdent AND owner_id=:userID");
                                                                     $sql->execute(['orderIdent'=>$row['order_id'], 'userID'=>$_SESSION['id']]);
                                                                     foreach($sql as $key) {
-                                                                        $costTotal+=$key['price']*$key['quantity'];
+                                                                        $costTotal += $sellerNetAmount($key);
                                                                     }
                                                                 ?>
                                                                 <td> دج <?php echo $costTotal; ?></td>

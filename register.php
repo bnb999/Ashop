@@ -212,8 +212,7 @@
                         <li class="dropdown-menu1">
                             <a href="#"> دج <i class="fas fa-angle-down"></i></a>
                             <ul class="dropdown-list">
-                                <li><a href="#">USD</a></li>
-                                <li><a href="#">EUR</a></li>
+                                <li><span>DZD · دج</span></li>
                             </ul>
                             <div class="clearfix"></div>
                         </li>

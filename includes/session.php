@@ -11,6 +11,11 @@
 			$stmt = $db->prepare("SELECT * FROM users WHERE id=:id");
 			$stmt->execute(['id'=>$_SESSION['id']]);
 			$user = $stmt->fetch();
+			if (!$user || (isset($user['is_suspended']) && (int)$user['is_suspended'] === 1)) {
+				session_unset();
+				session_destroy();
+				$user = null;
+			}
 		}
 		catch(PDOException $e){
 			echo "There is some problem in connection: " . $e->getMessage();

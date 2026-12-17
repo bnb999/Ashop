@@ -51,14 +51,20 @@
                         $email = $row["email"];
                         $userr=$row["username"];
                         $password = $row["password"];
-                        if($pass==$password){
+                        if($pass===$password && empty($row['is_suspended'])){
 
                             // Admin
 
                             if($row['type']== 1){
-                            $_SESSION['admin'] = $row['id'];
-                            $_SESSION["loggedin"] = true;
-                              header("location: ../admin/admin.php");
+                                                                session_regenerate_id(true);
+                                                                $_SESSION['admin'] = $row['id'];
+                                                                $_SESSION['loggedin'] = true;
+                                                                $_SESSION['id'] = $id;
+                                                                $_SESSION['type'] = 1;
+                                                                $_SESSION['email'] = $email;
+                                                                $_SESSION['username'] = $userr;
+                                                                header('Location: ../admin/admin.php');
+                                                                exit();
                             }
 
                             // Buyer
@@ -114,7 +120,7 @@
                             // Store data in session variables
                             
                             $_SESSION["loggedin"] = true;
-                            $_SESSION["type"] = 2;
+                            $_SESSION["type"] = (int)$row['type'];
                             $_SESSION["id"] = $id;
                             $_SESSION["email"] = $email;
                             $_SESSION["username"]= $userr;
@@ -127,7 +133,7 @@
                          } else
                             // Display an error message if password is not valid
                             
-                            $passErr = "The password you entered was not valid.";
+                            $passErr = "Identifiants invalides ou compte suspendu.";
                         
                     }
                 } else

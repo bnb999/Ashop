@@ -50,7 +50,7 @@
                         <div class="peers1 flex">
                             <div class="peer1">  
                                 <div class="logo">
-                                    <img width="90px" height="40px" src="images/Logo-header.png" alt="">
+                                    <img class="admin-logo" src="images/Logo-header.png" alt="ShopMeex administration" width="110" height="41">
                                 </div>
                             </div>
                             <div class="title flex">
@@ -70,7 +70,7 @@
         </div>
         <ul class="sidebar-menu scrollable pos-r ps ps--active-y">
             <li class="nav-item mT-30 active">
-                <a class="sidebar-link" href="#">
+                <a class="sidebar-link" href="admin.php">
                     <span class="icon-holder">
                         <i class="c-blue-500 ti-home"></i> 
                     </span>
@@ -78,7 +78,7 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a class="sidebar-link" href="#">
+                <a class="sidebar-link" href="admin.php">
                     <span class="icon-holder">
                         <i class="c-brown-500 ti-email"></i> 
                     </span>
@@ -86,7 +86,7 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a href="user.php" class="sidebar-link" href="#">
+                <a href="user.php" class="sidebar-link">
                     <span class="icon-holder">
                         <i class="c-brown-500 ti-user"></i> 
                     </span>
@@ -94,7 +94,7 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a href="product.php" class="sidebar-link" href="#">
+                <a href="product.php" class="sidebar-link">
                     <span class="icon-holder">
                         <i class="c-brown-500 ti-shopping-cart-full"></i> 
                     </span>
@@ -102,7 +102,13 @@
                 </a>
             </li>
 			<li class="nav-item">
-                <a href="product.php" class="sidebar-link" href="#">
+                <a href="reviews.php" class="sidebar-link">
+                    <span class="icon-holder"><i class="c-brown-500 ti-comment-alt"></i></span>
+                    <span class="title">Avis publics</span>
+                </a>
+            </li>
+			<li class="nav-item">
+                <a href="admin.php" class="sidebar-link">
                     <span class="icon-holder">
                         <i class="c-brown-500 ti-shopping-cart-full"></i> 
                     </span>

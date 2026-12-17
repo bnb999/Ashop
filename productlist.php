@@ -1,20 +1,35 @@
-<!DOCTYPE html>
+<?php
+	include 'includes/session.php';
+
+	$keyword = trim($_POST['keyword'] ?? $_GET['keyword'] ?? '');
+	$products = [];
+	if ($keyword !== '') {
+		try {
+			$stmt = $db->prepare("SELECT p.*, COALESCE(AVG(r.rating), 0) AS average_rating, COUNT(r.id) AS review_count
+				FROM products p LEFT JOIN review r ON r.product_id = p.id
+				WHERE p.name LIKE :keyword GROUP BY p.id ORDER BY p.id DESC");
+			$stmt->execute(['keyword' => '%' . $keyword . '%']);
+			$products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		} catch (PDOException $e) {
+			error_log($e->getMessage());
+		}
+	}
+	?>
+	<!DOCTYPE html>
 	<html>
 		<head>
 			<meta charset="UTF-8">
 			<meta name="viewport" content="width=device-width, initial-scale=1.0">
-			<title>shopmeextest Online Store</title>
+			<title>Résultats de recherche | ShopMeex</title>
 			<link rel="icon" href="images/favicon.png">
-			<link rel="stylesheet" type="text/css" href="css/style.css">
-			<link rel="stylesheet" type="text/css" href="css/productstyle.css">
+			<link rel="stylesheet" type="text/css" href="css/style.css?v=20261217">
+			<link rel="stylesheet" type="text/css" href="css/productstyle.css?v=20261217">
 			<link rel="stylesheet" type="text/css" href="FontAwesome/css/all.css">
-			<link rel="stylesheet" type="text/css" href="css/reapeatingstyle.css">
-			<link rel="stylesheet" type="text/css" href="css/color/color.css">
             <script src="js/jquery-3.4.1.min.js"></script>
             <link rel="stylesheet" type="text/css" href="FontAwesome/css/themify.css">
             <link rel="stylesheet" type="text/css" href="css/reapeatingStyle.css">
             <link rel="stylesheet" type="text/css" href="css/popup.css">
-            <link rel="stylesheet" type="text/css" href="css/responsive.css">
+			<link rel="stylesheet" type="text/css" href="css/responsive.css?v=20261217">
             <style>
             @font-face {
             font-family : themify;
@@ -55,8 +70,7 @@
 								<li class="dropdown-menu1">
 									<a href="#"> دج <i class="fas fa-angle-down"></i></a>
 									<ul class="dropdown-list">
-										<li><a href="#">USD</a></li>
-										<li><a href="#">EUR</a></li>
+										<li><span>DZD · دج</span></li>
 									</ul>
 									<div class="clearfix"></div>
 								</li>
@@ -78,8 +92,8 @@
 					<div class="container">
 						<div class="wrapper">
 							<div class="logo-container">
-								<a href="#">
-									<img src="images/Logo-header.png" class="logo">
+								<a href="index.php" aria-label="Retour à l’accueil ShopMeex">
+									<img src="images/Logo-header.png" class="logo" alt="ShopMeex" width="170" height="72">
 								</a>
 							</div>
 
@@ -152,7 +166,47 @@
 					</div>
 				</nav>
 			</header>
-            <!-- begin  div separable-->
+	            <main class="container" style="padding: 35px 0;">
+	                <h1>Résultats de recherche</h1>
+	                <?php if ($keyword === ''): ?>
+	                    <p>Entrez un nom de produit dans la barre de recherche.</p>
+	                <?php elseif (!$products): ?>
+	                    <p>Aucun produit trouvé pour « <?php echo htmlspecialchars($keyword, ENT_QUOTES, 'UTF-8'); ?> ».</p>
+	                <?php else: ?>
+	                    <p><?php echo count($products); ?> produit(s) trouvé(s) pour « <?php echo htmlspecialchars($keyword, ENT_QUOTES, 'UTF-8'); ?> ».</p>
+	                    <div class="wrapper flex flexwrap search-results-grid">
+	                        <?php foreach ($products as $item):
+	                            $detailUrl = 'product.php?product=' . rawurlencode($item['slug']);
+	                            $image = !empty($item['photo']) ? 'images/items/' . $item['photo'] : 'images/Logo-header.png';
+	                            $average = round((float) $item['average_rating'], 1);
+	                        ?>
+	                            <article class="search-result-card" style="padding: 15px;">
+	                                <a href="<?php echo htmlspecialchars($detailUrl, ENT_QUOTES, 'UTF-8'); ?>">
+	                                    <img src="<?php echo htmlspecialchars($image, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8'); ?>" style="width:100%;height:220px;object-fit:contain;">
+	                                    <h2><?php echo htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8'); ?></h2>
+	                                </a>
+	                                <p><?php echo htmlspecialchars($item['description'], ENT_QUOTES, 'UTF-8'); ?></p>
+	                                <p><strong><?php echo number_format((float) $item['price'], 2); ?> دج</strong></p>
+	                                <p aria-label="Note moyenne : <?php echo $average; ?> sur 5">
+										<span style="position:relative;display:inline-block;color:#bbb;white-space:nowrap">★★★★★<span style="position:absolute;left:0;top:0;width:<?php echo $average * 20; ?>%;overflow:hidden;color:#f5a623;white-space:nowrap">★★★★★</span></span>
+	                                    <?php echo $average; ?>/5 (<?php echo (int) $item['review_count']; ?> avis)
+	                                </p>
+	                                <a class="btn btn-primary" href="<?php echo htmlspecialchars($detailUrl, ENT_QUOTES, 'UTF-8'); ?>">Voir le détail</a>
+	                            </article>
+	                        <?php endforeach; ?>
+	                    </div>
+	                <?php endif; ?>
+	            </main>
+	            <?php $db = null; ?>
+	            <script src="js/jquery-3.4.1.min.js"></script>
+	            <script src="js/TweenMax.min.js"></script>
+	            <script src="js/jquery.nice-select.js"></script>
+	            <script src="js/owl.carousel.min.js"></script>
+	            <script src="js/custom.js"></script>
+	        </body>
+	    </html>
+	    <?php exit; ?>
+	            <!-- begin  div separable-->
             <section class="row-separabble marginbottom  negop">
             	<div class="container">
             		<h2 class="title"> Les Categorie Des Produits </h2>
@@ -414,11 +468,11 @@
 	            							<form class="form-price flex">
 	            								<div class="min flexdemi">
 	            									<labe name="min">min</label>
-	            									<input type="text" class="input-price" name="min" placeholder="$0">
+	             									<input type="text" class="input-price" name="min" placeholder="0 دج">
 	            								</div>
 	            								<div class="max flexdemi">
 	            									<label name="max">max</label>
-	            									<input type="number"class="input-price" name="max" placeholder="$0">
+	             									<input type="number"class="input-price" name="max" placeholder="0 دج">
 	            								</div>
 
 	            							</form>
@@ -601,7 +655,7 @@
                         <small class="orders">132 orders </small>
                     </div>
                     <div class="priceside">
-	                   <var class="price">$815.00</var>
+	                   <var class="price">815 دج</var>
 	                   <span class="contity">/per kg</span>
                     </div>
                     <p> Here goes description consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco </p>
@@ -619,7 +673,7 @@
                                              <br>                      
 
                       <dt class="Delivery">Delivery</dt>
-                      <dd class="Delivery">Algerie, and Europe </dd>
+					  <dd class="Delivery">Livraison en Algérie</dd>
                     </dl>
                     <div class="bottom">
                         <div class="more">

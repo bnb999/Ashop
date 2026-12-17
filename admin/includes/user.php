@@ -43,21 +43,21 @@
             usernamedel.innerHTML=delname;
             $('#delete .userid').attr("value",delid);
         };
-        function edit(em,pass,fir,las,add,con,edid){
+        function editUser(button){
             showed.style.display="block";
-            $("#edit_email").val(em);
-            $('#edit .userid').attr("value",edid);
-            $("#edit_password").val(pass);
-            $("#edit_firstname").val(fir);
-            $("#edit_lastname").val(las);
-            $("#edit_address").val(add);
-//            $("#edit_contact'").val(con);
+            $("#edit_email").val(button.dataset.email);
+            $('#edit .userid').val(button.dataset.id);
+            $("#edit_firstname").val(button.dataset.firstname);
+            $("#edit_lastname").val(button.dataset.lastname);
+            $("#edit_address").val(button.dataset.address);
+            $("#edit_contact").val(button.dataset.contact);
+            $("#edit_type").val(button.dataset.type);
             
+        document.querySelectorAll('[data-edit-user]').forEach(button => button.addEventListener('click', () => editUser(button)));
         }
     /* edit foto */
-    function edphotus(name,id){
+    function edphotus(id){
         $("#edit_photo").css("display","block");
-        $("#edit_photo .fullname").text(name);
         $("#edit_photo .userid").attr("value",id);
     }
     addnew = $(".user-show .container .head a");

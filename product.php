@@ -5,7 +5,8 @@
     
     }
     else {
-        $slug="large-dell-inspiron-15-5000-15-6";
+        header("location: 404.php");
+        exit();
     }
     ////////// a coper something else where 
        if(isset($_SESSION['id'])){
@@ -43,15 +44,14 @@
       
         
         //getting product from database
-        $stmt = $db->prepare("SELECT *, products.name AS prodname, category.name AS catname, products.id AS prodid,
-        category.id as catid ,category.slug as catslug FROM products LEFT JOIN category ON category.id=products.category_id WHERE products.slug = :slug");
+        $stmt = $db->prepare("SELECT products.*, products.name AS prodname, category.name AS catname, products.id AS prodid,
+        category.id AS catid FROM products LEFT JOIN category ON category.id=products.category_id WHERE products.slug = :slug");
         $stmt->execute(['slug' => $slug]);//id product;
         if ($stmt->rowCount()==0) {
             header("location: 404.php");
             exit();
         }
         $product = $stmt->fetch();
-        $_SESSION['prodid']=$product['prodid'];
         //getting the number of orders for this porudct
         $stmt=$db->prepare("SELECT product_id from orders  WHERE product_id=:prodid");
         $stmt->execute(['prodid'=>$product['prodid']]);
@@ -62,23 +62,12 @@
         
      
         //getting total number of reviews
-        $stmt=$db->prepare("SELECT * from review WHERE product_id=:prodid  ");
+        $stmt=$db->prepare("SELECT COUNT(*) AS review_count, COALESCE(AVG(rating), 0) AS average_rating FROM review WHERE product_id=:prodid");
         $stmt->execute(['prodid'=>$product['prodid']]);
-        $nbreview= $stmt->rowCount();// return the number of ligne in table resulted;
-
-        //getting the total_review for the product ;
-        $sum=0;
-        foreach ($stmt as $row){
-            $sum+=$row['rating'];
-        }
-        if ($nbreview!=0) {
-            $total_rating =intval($sum/$nbreview);
-        }
-        else {
-            $total_rating=0;
-        }
-        $stmt=$db->prepare("UPDATE products SET total_rating=:totalra WHERE id=:id");
-        $stmt->execute(['totalra'=>$total_rating,'id'=>$product['prodid']]);
+        $reviewSummary = $stmt->fetch(PDO::FETCH_ASSOC);
+        $nbreview = (int) $reviewSummary['review_count'];
+        $averageRating = round((float) $reviewSummary['average_rating'], 1);
+        $ratingPercent = $averageRating * 20;
 
         //getting the owner of the prodct from the data base
         $stmt=$db->prepare("SELECT * FROM users Where id=:owner");
@@ -98,7 +87,9 @@
 
         
         // getting related product 
-        $stmt=$db->prepare("SELECT * from products where category_id=:catid  EXCEPT SELECT * FROM products where id=:prodid limit 8 ");
+        $stmt=$db->prepare("SELECT p.*, COALESCE(AVG(r.rating), 0) AS average_rating, COUNT(r.id) AS review_count
+            FROM products p LEFT JOIN review r ON r.product_id = p.id
+            WHERE p.category_id=:catid AND p.id<>:prodid GROUP BY p.id ORDER BY p.id DESC LIMIT 8");
         $stmt->execute(['catid'=>$product['catid'],'prodid'=>$product['prodid']]);
         $relatedproducts= $stmt->fetchAll();
 
@@ -144,7 +135,7 @@
                             <li><a href="index.php">Home<i class="ti-arrow-right"></i></a></li>
                             <li class="active"><a href="
                                     <?php
-                                  echo  'category.php?category='.$product['catslug'];
+                                  echo  'category.php?category='.(int)$product['catid'];
                                     ?>
 
                                 ">
@@ -199,11 +190,8 @@
                      
                             <div class="rating-wrap">
                                 <ul class="rating-stars">
-                                    <li style="width:80%" class="stars-active"><?php
-                                        for ($i=1;$i<=$product['total_rating'];$i++){
-                                                echo "<i class='fa fa-star'></i>\n";
-                                            }
-                                            ?>
+                                    <li style="width:<?php echo $ratingPercent; ?>%" class="stars-active product-rating-stars">
+                                        <?php for ($i=0; $i<5; $i++): ?><i class="fa fa-star"></i><?php endfor; ?>
                                     </li>
                                     <li>
                                         <i class="fa fa-star"></i> <i class="fa fa-star"></i>
@@ -211,7 +199,7 @@
                                         <i class="fa fa-star"></i>
                                     </li>
                                 </ul>
-                                <small class="label-rating text-muted"> <span  class="nbreview"><?php echo $nbreview ?> </span> REVIEWS </small>
+                                <small class="label-rating text-muted"><span class="average-rating"><?php echo number_format($averageRating, 1); ?></span>/5 — <span class="nbreview"><?php echo $nbreview; ?></span> avis</small>
                                 <small class="label-rating text-success"> <i class="fa fa-clipboard-check"></i> <?php 
                                         echo $nborders?> ORDERS </small>
                             </div>
@@ -370,7 +358,7 @@
                                 <div id="reviews" class="product-reviews">
                                     <div id="comments">
                                         
-                                         <ol class="commentlist">
+                                         <ol class="commentlist" data-product-id="<?php echo (int)$product['prodid']; ?>">
                                             
 
 
@@ -382,6 +370,7 @@
 
                                     
 
+                                    <?php if (isset($_SESSION['id'])): ?>
                                     <div id="review_form_wrapper">
                                         <div id="review_form">
                                             <div id="respond" class="comment-respond">
@@ -424,6 +413,9 @@
                                             </div>
                                         </div>
                                     </div>
+                                    <?php else: ?>
+                                    <p><a href="customer/login.php">Connectez-vous</a> pour publier un avis. Les avis existants restent visibles par tous.</p>
+                                    <?php endif; ?>
                                     <div class="clearfix"></div>
                                 </div>
                             </div>
@@ -510,9 +502,9 @@
                                     <div class='product-price-rating'>
                                         <span title='Price'>$".number_format($row['price'], 2)."</span>
                                         <ul title='Rating'>
-                                            <li class='stars-active'>";
+                                            <li class='stars-active' style='width:".(round((float)$row['average_rating'], 1) * 20)."%'>";
 
-                                            for ($i=1;$i<=$row['total_rating'];$i++){
+                                            for ($i=1;$i<=5;$i++){
                                                 echo "<i class='fa fa-star'></i>\n";
                                             }
                                                 
@@ -526,6 +518,7 @@
                                                 <i class='fa fa-star'></i>
                                             </li>
                                         </ul>
+                                        <small>".number_format((float)$row['average_rating'], 1)."/5 (".(int)$row['review_count']." avis)</small>
                                     </div>
                                 </div>
                             </div>

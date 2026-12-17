@@ -858,7 +858,7 @@ svg#cart-icon {
 #main-header .bottom-sec .container .wrapper .logo-container {
     padding-left: 10px;
     padding-right: 10px;
-    margin-right: 3em;
+    margin-right: clamp(.5rem, 3vw, 2rem);
 }
 
 #main-header .bottom-sec .container .wrapper .logo-container a {
@@ -867,10 +867,19 @@ svg#cart-icon {
 }
 
 #main-header .bottom-sec .container .wrapper .logo-container a .logo {
-    margin-right: 7px;
-    max-height: 46px;
-    display: inline-block;
-    height: 46px;
+    display: block;
+    width: clamp(110px, 14vw, 170px);
+    max-width: 100%;
+    height: auto;
+    max-height: 72px;
+    object-fit: contain;
+}
+
+.about-shopmx .logo img.footer-logo {
+    display: block;
+    width: min(100%, 240px);
+    height: auto;
+    object-fit: contain;
 }
 
 #main-header .bottom-sec .container .wrapper .search-bar {
@@ -1921,16 +1930,25 @@ main .trending-area .container .wrapper .row .col-12 .products-info .main-nav .n
     padding: 0;
     position: relative;
     white-space: nowrap;
-    clear: both;
+    width: 88px;
+    height: 18px;
+    flex: 0 0 88px;
+    line-height: 18px;
+    overflow: hidden;
 }
 
-
+.single-product .product-content .product-price-rating ul li {
+    display: block;
+    height: 18px;
+    line-height: 18px;
+    white-space: nowrap;
+}
 
 .single-product .product-content .product-price-rating ul .stars-active i {
-    color: orange;
+    color: #f5a623;
 }
 
-.single-product .product-content .product-price-rating ul i {
+.single-product .product-content .product-price-rating ul > li:not(.stars-active) i {
     font-size: 14px;
     color: #ccc;
     display: inline;
@@ -3228,14 +3246,17 @@ input[type="radio"], input[type="checkbox"] {
     padding: 0;
     position: relative;
     white-space: nowrap;
-    clear: both;
+    width: 90px;
+    height: 18px;
+    line-height: 18px;
+    flex: 0 0 90px;
 }
 
-c li {
+.content-body .rating-wrap .rating-stars li {
     display: block;
-    text-overflow: clip;
     white-space: nowrap;
-    z-index: 1;
+    height: 18px;
+    line-height: 18px;
 }
 
 .rating-stars {
@@ -3243,7 +3264,9 @@ c li {
     vertical-align: middle;
     position: relative;
     white-space: nowrap;
-    clear: both;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
 .rating-stars li.stars-active {
@@ -3255,13 +3278,22 @@ c li {
 }
 
 .rating-stars i {
-    font-size: 14px;
-    color: #ccc;
-    display: inline;
+    font-size: 15px;
+    color: #c9ced6;
+    display: inline-block;
+    width: 18px;
+    text-align: center;
 }
 
 .rating-stars li.stars-active i {
-    color: orange;
+    color: #f5a623;
+}
+
+.content-body .rating-wrap {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .35rem .65rem;
 }
 
 .label-rating {
@@ -3735,18 +3767,26 @@ table.product-attributes td {
     padding-bottom: 15px !important;
 }
 
-#reviews .star-rating {
-    font-size: 18px !important;
-    margin-top: 0;
-    margin-bottom: 0;
+#reviews #comments ol.commentlist li.review-item {
     position: relative;
-    bottom: -2px;
-    letter-spacing: 4px;
+    min-height: 72px;
+    margin: 0 0 1.25rem;
+    padding: 0 0 1rem;
+    border-bottom: 1px solid #eceff3;
+    list-style: none;
+}
+
+#reviews .star-rating {
+    font-size: 17px !important;
+    margin-top: 0;
+    margin-bottom: .35rem;
+    position: relative;
     width: 110px;
-    float: right;
+    float: none;
     overflow: hidden;
-    height: 1em;
-    line-height: 1;
+    height: 20px;
+    line-height: 20px;
+    letter-spacing: 3px;
 }
 
 #reviews .star-rating:before {
@@ -3762,7 +3802,7 @@ table.product-attributes td {
     content: "\e60a\e60a\e60a\e60a\e60a";
     font-size: 18px;
     letter-spacing: 4px;
-    color: #d3ced2;
+    color: #c9ced6;
     float: left;
     top: 0;
     left: 0;
@@ -3780,7 +3820,7 @@ table.product-attributes td {
 }
 
 #reviews .star-rating span:before {
-    color: #294cff !important;
+    color: #f5a623 !important;
     font-family: 'themify';
     speak: none;
     font-style: normal;
@@ -3796,6 +3836,15 @@ table.product-attributes td {
     top: 0;
     position: absolute;
     left: 0;
+}
+
+#reviews .star-rating span .rating-number {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
 }
 
 #reviews #comments ol.commentlist li .comment-text p.meta {
@@ -3889,24 +3938,24 @@ table.product-attributes td {
     max-width: 100%;
 }
 
-.comment-form-rating p.stars a, p.stars.selected a, p.stars.selected a.active~a {
-    padding: 23px;
-    background-color: #f2f2f2;
-    margin-right: 5px;
+.comment-form-rating p.stars a,
+#review_form p.stars.selected a,
+#review_form p.stars.selected a.active~a {
+    box-sizing: border-box;
+    padding: 0;
+    background: transparent;
+    margin: 0 2px 0 0;
     text-align: center;
     display: inline-block;
-    border-radius: 30px;
-    transition: all .3s ease-in-out;
-    color: #8d8d8d !important;
+    border-radius: 4px;
+    transition: color .15s ease-in-out, transform .15s ease-in-out;
+    color: #c9ced6 !important;
     position: relative;
-    height: 1em;
-    width: 1em;
+    height: 2rem;
+    width: 2rem;
     text-indent: -999em;
     text-decoration: none;
-}
-
-.comment-form-rating p.stars a:before {
-    padding: 14px 15px;
+    vertical-align: middle;
 }
 
 .comment-form-rating span>a:before {
@@ -3920,19 +3969,27 @@ table.product-attributes td {
     line-height: 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-size: 16px;
+    font-size: 20px;
     display: block;
     position: absolute;
-    top: 0;
-    left: 0;
+    top: 50%;
+    left: 50%;
     width: 1em;
     height: 1em;
-    text-indent: 0
+    text-indent: 0;
+    transform: translate(-50%, -50%);
 }
 
-p.stars.selected a:not(.active), p.stars.selected a.active {
-    background-color: #294cff;
-    color: #fff !important;
+#review_form p.stars a:hover,
+#review_form p.stars a:focus-visible,
+#review_form p.stars.selected a.active {
+    color: #f5a623 !important;
+    transform: scale(1.12);
+}
+
+#review_form p.stars a:focus-visible {
+    outline: 2px solid #f5a623;
+    outline-offset: 2px;
 }
 
 .comment-form-rating .nice-select {

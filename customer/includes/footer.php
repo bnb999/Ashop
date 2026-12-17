@@ -28,8 +28,8 @@
                     <div class="about-shopmx">
                         <div class="row">
                             <div class="logo">
-                                <a href="../index.php">
-                                    <img src="../images/Logo-header.png">
+                                <a href="../index.php" aria-label="Retour à l’accueil ShopMeex">
+                                    <img src="../images/Logo-header.png" alt="ShopMeex" class="footer-logo">
                                 </a>
                             </div>
                             <p class="text">Praesent dapibus, neque id cursus ucibus, tortor neque egestas augue, magna eros eu erat. Aliquam erat volutpat. Nam dui mi, tincidunt quis, accumsan porttitor, facilisis luctus, metus.</p>

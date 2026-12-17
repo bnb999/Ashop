@@ -179,13 +179,15 @@ a {
 #main-header .bottom-sec .container .wrapper .logo-container {
 	padding-left: 10px;
 	padding-right: 10px;
-	margin-right: 3em;
+    margin-right: clamp(.5rem, 3vw, 2rem);
 }
 #main-header .bottom-sec .container .wrapper .logo-container a .logo {
-	margin-right: 7px;
-    max-height: 42px;
-    display: inline-block;
-    height: 36px;
+    display: block;
+    width: clamp(110px, 14vw, 170px);
+    max-width: 100%;
+    height: auto;
+    max-height: 72px;
+    object-fit: contain;
 }
 #main-header .bottom-sec .container .wrapper .search-bar {
 	order: 2;
