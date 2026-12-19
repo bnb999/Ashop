@@ -26,4 +26,11 @@
 		$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 	}
 
+	// Base incomplète : on propose la réparation au lieu d'une erreur SQL.
+	require_once __DIR__ . '/../../includes/schema.php';
+	require_once __DIR__ . '/../../includes/ui.php';
+	if (basename($_SERVER['SCRIPT_NAME']) !== 'setup.php' && schema_missing($conn)) {
+		header('location: setup.php');
+		exit();
+	}
 ?>
