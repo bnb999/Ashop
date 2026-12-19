@@ -76,7 +76,7 @@ $(window).on('scroll', function(e) {
         $('.gototop').removeClass('active');
     }
 });
-$('select').niceSelect();
+$('select').not('[data-native]').niceSelect();
 $("svg#cart-icon").mouseenter(function() {
     cartIconAnimation();
 });

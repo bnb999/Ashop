@@ -59,3 +59,17 @@ Gardez MySQL/MariaDB : il suffit largement pour ce volume. L'application Flutter
 ## Crédits
 
 Contours des wilayas © contributeurs OpenStreetMap, licence ODbL 1.0 ; noms des wilayas : paquet `geoalgeria` (MIT).
+
+## Vérification du compte (e-mail puis téléphone)
+
+Après l'inscription, l'utilisateur reçoit un code à 6 chiffres par e-mail, puis un code par SMS sur son numéro (indicatif choisi dans la liste mondiale). Le compte n'est activé qu'après les deux étapes ; la connexion renvoie vers la vérification tant qu'elle n'est pas terminée.
+
+**Migration :** exécutez `database/migrations/004_otp_verification.sql` une fois dans phpMyAdmin (ou laissez `admin/setup.php` ajouter les colonnes). Les comptes existants restent actifs.
+
+**Réglages** (`config/otp.php`) :
+- `dev_mode` : quand il est à `true`, le code s'affiche à l'écran **seulement sur localhost**, pour tester sans e-mail ni SMS. Ne le désactivez pas en local, mais il n'a aucun effet en ligne.
+- `OTP_SECRET` : clé secrète des codes (variable d'environnement, à définir en ligne).
+- `SMS_URL` et `SMS_TOKEN` : passerelle SMS (POST `to` + `message`, en-tête `Authorization: Bearer`). **Sans passerelle, le SMS ne part pas** : il faut choisir un fournisseur (payant) et renseigner ces deux valeurs.
+- `MAIL_FROM` : expéditeur des e-mails. L'envoi utilise `mail()` : un serveur SMTP doit être configuré (sur XAMPP, il faut un `sendmail` ou un relais SMTP).
+
+**Sécurité :** code valable 10 minutes, 5 essais maximum par code, un renvoi toutes les 60 secondes et 5 envois par heure. Les codes sont stockés sous forme de hachage. Un numéro déjà vérifié par un autre compte est refusé.

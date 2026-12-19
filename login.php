@@ -52,6 +52,12 @@
                         $userr=$row["username"];
                         $password = $row["password"];
                         if($pass===$password && empty($row['is_suspended'])){
+                            // Compte pas encore vérifié : code par e-mail puis téléphone, sans connexion.
+                            if (isset($row['email_verified']) && (!$row['email_verified'] || !$row['phone_verified'])) {
+                                $_SESSION['verify_uid'] = (int)$row['id'];
+                                header('Location: verify.php');
+                                exit();
+                            }
                             if($row['type']== 1){
                                                                 session_regenerate_id(true);
                                                                 $_SESSION['admin'] = $row['id'];

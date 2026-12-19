@@ -77,4 +77,12 @@ return [
     ['Base de données à jour.', 'قاعدة البيانات محدّثة.', 'Database is up to date.'],
     ['Solde insuffisant.', 'الرصيد غير كافٍ.', 'Insufficient balance.'],
     ['Demande envoyée. Elle sera vérifiée par l’équipe.', 'تم إرسال الطلب. سيتم التحقق منه من طرف الفريق.', 'Request sent. The team will verify it.'],
+    ['Vérifiez votre e-mail', 'تحقق من بريدك الإلكتروني', 'Verify your email'],
+    ['Vérifiez votre téléphone', 'تحقق من هاتفك', 'Verify your phone'],
+    ['Code à 6 chiffres', 'الرمز المكون من 6 أرقام', '6-digit code'],
+    ['Renvoyer le code', 'إعادة إرسال الرمز', 'Resend the code'],
+    ['Mauvais numéro ?', 'رقم خاطئ؟', 'Wrong number?'],
+    ['Corriger et envoyer le code', 'تصحيح وإرسال الرمز', 'Fix and send the code'],
+    ['Se déconnecter', 'تسجيل الخروج', 'Log out'],
+    ['Numéro sans l’indicatif', 'الرقم بدون رمز الدولة', 'Number without country code'],
 ];

@@ -1,6 +1,7 @@
 <?php
     
     include 'includes/session.php';
+    require_once __DIR__ . '/includes/otp.php';
     // Check if the user is already logged in, if yes then redirect him to welcome page
     if(isset($_SESSION["loggedin"]) && $_SESSION["loggedin"] === true){
         header("location: index.php");
@@ -11,7 +12,7 @@
 
     $fname=$lname=$email=$fullname=$username=$address=$pass=$repass=$gender=$number="";
 
-    $repassErr=$emailInsErr=$username_Err="";
+    $repassErr=$emailInsErr=$username_Err=$numberErr="";
 
         
     function test_input($data) {
@@ -32,7 +33,14 @@
         $pass=$_POST['password'];
         $repass=$_POST['repassword'];
         $address=test_input($_POST['address']);
-        $number=test_input($_POST['number']);
+        $number=phone_e164($_POST['dial'] ?? '', $_POST['number'] ?? '');
+        if ($number === null) {
+            $numberErr = 'Numéro de téléphone invalide.';
+        } else {
+            $dup = $db->prepare('SELECT COUNT(*) FROM users WHERE contact_info = ? AND phone_verified = 1');
+            $dup->execute([$number]);
+            if ((int)$dup->fetchColumn() > 0) $numberErr = 'Ce numéro est déjà utilisé.';
+        }
         $gender=$_POST['gender'];
         
         // Validate email
@@ -89,11 +97,11 @@
 
         //Insert into DataBase
         
-        if (empty($emailInsErr) && empty($repassErr)){
+        if (empty($emailInsErr) && empty($repassErr) && empty($numberErr)){
 
             $salt="^%r8yuyg";//create our salt; salt is special String added to password // way of encrption on database;
             $pass = sha1(filter_var($pass.$salt, FILTER_SANITIZE_STRING));// sha1 function to transform the password into long String; known as hashing method;
-            $sql="insert into users (username,email,password,type,firstname,lastname,address,contact_info,gender) values(?,?,?,?,?,?,?,?,?)";
+            $sql="insert into users (username,email,password,type,firstname,lastname,address,contact_info,gender,email_verified,phone_verified) values(?,?,?,?,?,?,?,?,?,0,0)";
             $stmt = $db->prepare($sql);
             if ($typeidString=="Seller") {
                 $typeid=2;
@@ -135,18 +143,14 @@
             unset($stmt);
             
             
-        $stmt = $db->query("SELECT `id` FROM `users` WHERE `email` = '$email'");
-        $id = $stmt->fetch(PDO::FETCH_ASSOC);
-         
-        // Store data in session variables
-                            
-            $_SESSION["loggedin"] = true;
-            $_SESSION["id"] = $id['id'];
-            $_SESSION["email"] = $email;
-            $_SESSION["username"]=$username;
-            
-        //Redirect to user Dashborad
-            header('location:index.php');
+        $stmt = $db->prepare('SELECT id FROM users WHERE email = ?');
+            $stmt->execute([$email]);
+            $id = $stmt->fetch(PDO::FETCH_ASSOC);
+            // Compte créé sans ouvrir de session : e-mail puis téléphone par code.
+            $_SESSION['verify_uid'] = (int)$id['id'];
+            $_SESSION['otp_flash'] = otp_flash(otp_issue($db, (int)$id['id'], 'email', $email));
+            header('location: verify.php');
+            exit;
             
         }
     }
@@ -473,7 +477,8 @@
                             </div>
                             <div class="form-group">
                                 <label for="phone">Phone Number<span>*</span></label>
-                                <input name="number" type="tel" placeholder="Phone number" id="phone" value="<?php if (isset($_POST['number'])) echo $_POST['number']; ?>" pattern="[0-9]*" required>
+                                <?php echo render_phone_field($_POST['dial'] ?? '213', $_POST['number'] ?? ''); ?>
+                                <?php if (!empty($numberErr)) echo "<p class=error-form>$numberErr</p>"; ?>
                             </div>
 
                             <div class="form-group" style="display: flex;align-items: center;">
