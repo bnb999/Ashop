@@ -28,7 +28,7 @@ $unknown = (int) val("SELECT COUNT(*) FROM site_visits WHERE $since AND country_
 $localCount = (int) val("SELECT COUNT(*) FROM site_visits WHERE $since AND country_code = 'LO'");
 $countryCount = count($countries);
 
-$map = json_decode(file_get_contents(__DIR__ . '/../includes/world_map.json'), true);
+$map = json_decode(file_get_contents(__DIR__ . '/../../includes/world_map.json'), true);
 $names = $map['countries'];
 $byCode = [];
 foreach ($countries as $c) $byCode[$c['country_code']] = (int) $c['v'];
