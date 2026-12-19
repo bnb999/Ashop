@@ -82,3 +82,10 @@ Après l'inscription, l'utilisateur reçoit un code à 6 chiffres par e-mail, pu
 4. Sur XAMPP, si l'envoi échoue avec une erreur TLS, activez `extension=openssl` et définissez `openssl.cafile` dans `php.ini`.
 
 Sans ce fichier, l'application utilise `mail()` de PHP. Pour la production, un service comme Brevo ou SendGrid est plus fiable que Gmail (limite d'envoi quotidienne).
+
+### Statistiques de visite (admin > Visiteurs)
+
+- Chaque page vue (hors admin) enregistre la date, la page, le pays et la ville, sans compteur de cookie. Un même visiteur ne compte qu'une fois par page toutes les 10 minutes.
+- L'IP n'est **jamais stockée en clair** : seule une empreinte HMAC est gardée.
+- Le pays et la ville sont trouvés via **ipapi.co** (service gratuit, limite quotidienne, nécessite un accès internet depuis le serveur). Les résultats sont gardés en cache 7 jours.
+- Pour la confidentialité (Loi 18-07 en Algérie / RGPD), mentionnez ce traitement dans votre politique de confidentialité.

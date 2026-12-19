@@ -2,6 +2,8 @@
 	require_once __DIR__ . '/../../includes/ui.php';
 	include 'includes/connect.php';
 	session_start();
+require_once __DIR__ . '/../../includes/visits.php';
+visit_track($db);
 
 
 
