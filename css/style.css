@@ -8042,3 +8042,10 @@ input#newprod_pics {
 #main-header .categories-list > .container > ul > li > a.active-home, #main-header .categories-list > .container > ul > li > a.active-home strong{color:#111}
 #main-header .user-details .user-details-container a, #main-header .user-details .user-details-container .widget-header1 ~ div a{color:#f4f2ea!important}
 #main-header .user-details .dropdown-list a, #main-header .user-details .dropdown-content a{color:#111!important}
+/* Images d'annonces : même format carré partout, sans déformation */
+.single-product img:not(.icon), .product-image-container img, .single-product .product-image img{aspect-ratio:1/1;width:100%;height:auto!important;object-fit:contain;background:#fff}
+.contact-seller{background:#0d0d0f;color:#ffc400!important;margin-top:8px}
+/* Logo plus petit et proportionné */
+#main-header .logo-container img, #main-header img.logo{width:auto!important;height:auto!important;max-width:130px;max-height:40px}
+img,video{max-width:100%}
+@media(max-width:768px){body{overflow-x:hidden}#main-header .logo-container img, #main-header img.logo{max-width:110px;max-height:34px}table{display:block;overflow-x:auto}}

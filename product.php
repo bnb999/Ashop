@@ -258,6 +258,7 @@
                                         <input type="hidden" value="<?php echo $product['prodid']; ?>" name="id">
                                     </div>
                                     <button type="submit" class="btn btn-primary btn-lg btn-flat"><i class="fa fa-shopping-cart"></i> Add to Cart</button>
+                                        <?php if (!empty($product['owner_id'])): ?><a class="btn btn-lg contact-seller" href="chat.php?product=<?php echo (int)$product['prodid']; ?>">Contacter le vendeur</a><?php endif; ?>
                                 </div>
                             </form>
 

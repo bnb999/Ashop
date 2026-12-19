@@ -64,6 +64,7 @@ function admin_header($title, $active)
         'categories' => ['category.php', 'ti-layout-grid2', 'Catégories'],
         'orders' => ['orders.php', 'ti-shopping-cart', 'Commandes'],
         'reviews' => ['reviews.php', 'ti-star', 'Avis'],
+        'wallet' => ['wallet.php', 'ti-wallet', 'Portefeuilles'],
         'messages' => ['messages.php', 'ti-email', 'Messages'],
     ];
     echo '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">';

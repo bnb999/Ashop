@@ -1,0 +1,20 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:Poppins,"Segoe UI",Tahoma,Arial,sans-serif;background:#f5f4ef;color:#0d0d0f;font-size:15px}
+header{background:#0d0d0f;border-bottom:3px solid #ffc400;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 20px}
+header img{height:36px;width:auto;display:block}
+header nav{display:flex;flex-wrap:wrap;gap:6px}header nav a{color:#f4f2ea;text-decoration:none;padding:7px 11px;border-radius:8px}header nav a:hover{background:#ffc400;color:#111}
+main{max-width:860px;margin:0 auto;padding:20px 14px 90px}h1{font-size:22px}
+.card{background:#fff;border:1px solid #e7e4da;border-radius:14px;padding:18px;margin-bottom:16px}
+label{display:block;margin-bottom:12px;font-weight:600}
+input,select,textarea{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400;padding:10px;border:1px solid #cfccc0;border-radius:9px;background:#fff}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 18px;background:#ffc400;color:#111;cursor:pointer;text-decoration:none;display:inline-block}
+.note{padding:12px 14px;border-radius:10px;background:#fff3c4}.note.ok{background:#e3f6e8}.note.err{background:#fdecec}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.balance{background:#0d0d0f;color:#fff}.balance strong{display:block;color:#ffc400;font-size:34px}
+table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid #eee;text-align:start}.scroll{overflow-x:auto}
+.threads a{display:block;text-decoration:none;color:inherit;padding:10px;border-bottom:1px solid #eee}.threads a.on{background:#fff3c4}
+.bubbles{height:48vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px}
+.bubbles p{margin:0;padding:9px 13px;border-radius:14px;background:#eeece4;max-width:80%;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+.bubbles p.mine{background:#ffc400;align-self:flex-end}
+.send{display:flex;gap:8px}.send input{margin:0}
+@media(max-width:640px){.two{grid-template-columns:1fr}}

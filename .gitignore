@@ -3,4 +3,5 @@
 !.env.example
 
 # Local database exports may contain personal data.
-database/*.sql
+database/*.sqluploads/receipts/*
+!uploads/receipts/.htaccess

@@ -18,7 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data = ['name' => $name, 'price' => $price, 'category_id' => (int)($_POST['category_id'] ?? 0), 'description' => $_POST['description'] ?? ''];
             if ($hasQty) $data['quantity'] = max(0, (int)($_POST['quantity'] ?? 0));
             if (!empty($_FILES['photo']['name'])) {
-                $file = save_image($_FILES['photo'], __DIR__ . '/../images/items');
+                require_once __DIR__ . '/../includes/images.php';
+                $file = square_image($_FILES['photo'], __DIR__ . '/../images/items');
                 if (!$file) throw new RuntimeException('Photo invalide (5 Mo maximum).');
                 $data['photo'] = $file;
             }
