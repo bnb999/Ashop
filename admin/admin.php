@@ -102,4 +102,5 @@ document.querySelectorAll('.mapbox path').forEach(function (p) {
   });
 });
 </script>
+<?php require_once __DIR__ . '/includes/visits_panel.php'; visits_panel(); ?>
 <?php admin_footer(); ?>
