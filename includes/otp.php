@@ -103,10 +103,23 @@ function otp_verify(PDO $db, $uid, $channel, $input)
 function otp_send_email($to, $code)
 {
     $cfg = otp_config();
-    $subject = '=?UTF-8?B?' . base64_encode('Code de vérification ' . $cfg['app_name']) . '?=';
+    $subject = 'Code de vérification ' . $cfg['app_name'];
     $body = "Votre code de vérification : $code\n\nIl est valable " . $cfg['code_ttl_minutes'] . " minutes. Ne le partagez avec personne.\n";
+
+    // SMTP (Gmail...) si configuré dans config/smtp.local.php
+    if (!empty($cfg['smtp']['host'])) {
+        require_once __DIR__ . '/smtp.php';
+        $ok = smtp_send_mail($cfg['smtp'], $cfg['mail_from'], $cfg['app_name'], $to, $subject, $body);
+        if (!$ok) {
+            error_log('OTP e-mail : ' . $GLOBALS['smtp_last_error']);
+        }
+        return $ok;
+    }
+
+    // Repli : mail() de PHP (sendmail du serveur)
+    $encoded = '=?UTF-8?B?' . base64_encode($subject) . '?=';
     $headers = "From: {$cfg['app_name']} <{$cfg['mail_from']}>\r\nContent-Type: text/plain; charset=UTF-8\r\n";
-    return @mail($to, $subject, $body, $headers);
+    return @mail($to, $encoded, $body, $headers);
 }
 
 function otp_send_sms($e164, $code)

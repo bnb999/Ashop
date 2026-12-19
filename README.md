@@ -73,3 +73,12 @@ Après l'inscription, l'utilisateur reçoit un code à 6 chiffres par e-mail, pu
 - `MAIL_FROM` : expéditeur des e-mails. L'envoi utilise `mail()` : un serveur SMTP doit être configuré (sur XAMPP, il faut un `sendmail` ou un relais SMTP).
 
 **Sécurité :** code valable 10 minutes, 5 essais maximum par code, un renvoi toutes les 60 secondes et 5 envois par heure. Les codes sont stockés sous forme de hachage. Un numéro déjà vérifié par un autre compte est refusé.
+
+### Envoi des e-mails (Gmail)
+
+1. Copiez `config/smtp.example.php` vers `config/smtp.local.php` (ce fichier n'est pas versionné).
+2. Dans Gmail : activez la validation en 2 étapes, puis créez un **mot de passe d'application** sur https://myaccount.google.com/apppasswords.
+3. Renseignez `user` (votre adresse Gmail) et `pass` (le mot de passe d'application, sans espaces).
+4. Sur XAMPP, si l'envoi échoue avec une erreur TLS, activez `extension=openssl` et définissez `openssl.cafile` dans `php.ini`.
+
+Sans ce fichier, l'application utilise `mail()` de PHP. Pour la production, un service comme Brevo ou SendGrid est plus fiable que Gmail (limite d'envoi quotidienne).

@@ -3,5 +3,9 @@
 !.env.example
 
 # Local database exports may contain personal data.
-database/*.sqluploads/receipts/*
+database/*.sql
+uploads/receipts/*
 !uploads/receipts/.htaccess
+
+# Secrets SMTP / SMS locaux
+config/smtp.local.php

@@ -1,12 +1,28 @@
 <?php
 /**
  * Réglages de la vérification par code (e-mail et SMS).
- * En ligne : définissez OTP_SECRET, SMS_URL et SMS_TOKEN comme variables d'environnement,
- * et mettez 'dev_mode' => false.
+ * - E-mail : copiez config/smtp.example.php en config/smtp.local.php (non versionné) et renseignez-le.
+ * - En ligne : définissez OTP_SECRET, SMS_URL, SMS_TOKEN comme variables d'environnement
+ *   et mettez 'dev_mode' => false.
  */
+
+$smtp = [
+    'host' => getenv('SMTP_HOST') ?: '',
+    'port' => (int) (getenv('SMTP_PORT') ?: 587),
+    'secure' => getenv('SMTP_SECURE') ?: 'tls',
+    'user' => getenv('SMTP_USER') ?: '',
+    'pass' => getenv('SMTP_PASS') ?: '',
+];
+$local = __DIR__ . '/smtp.local.php';
+if (is_file($local)) {
+    $smtp = array_merge($smtp, require $local);
+}
+
 return [
     'app_name' => 'Ashop',
-    'mail_from' => getenv('MAIL_FROM') ?: 'no-reply@ashop.local',
+    // Avec Gmail, l'expéditeur doit être l'adresse du compte.
+    'mail_from' => getenv('MAIL_FROM') ?: ($smtp['user'] ?: 'no-reply@ashop.local'),
+    'smtp' => $smtp,
     // Mode test : affiche le code à l'écran, UNIQUEMENT quand le site est ouvert sur localhost.
     'dev_mode' => true,
     // Clé secrète qui protège les codes enregistrés en base.
