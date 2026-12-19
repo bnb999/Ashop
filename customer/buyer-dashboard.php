@@ -1,6 +1,8 @@
 <?php
 
     include 'includes/session.php';
+require_once __DIR__ . '/../includes/email_gate.php';
+email_gate_handle($db);
 
     if(in_array((int)($_SESSION['type'] ?? 0), [3, 4], true) && ($_SESSION["loggedin"] == true)) {
 
@@ -59,6 +61,7 @@
 <head>
     <title>My Account | ShopMeex Online Store</title>
    <?php include 'includes/header.php'; ?>
+<?php email_gate_render($db); ?>
     <!-- End Header -->
 
     <!-- Start Dashboard -->
@@ -256,7 +259,7 @@
                                 <div class="col-401">
                                     <div class="form-group">
                                         <label for="phone">Phone Number<span>*</span></label>
-                                        <input id="phone" name="company_name" type="tel" placeholder="" value="<?php echo $info['contact_info']; ?>"required pattern="[0-9]*">
+                                        <input id="phone" name="company_name" type="tel" placeholder="" value="<?php echo $info['contact_info']; ?>" pattern="[0-9]*">
                                     </div>
                                 </div>
                                 <div class="col-401">

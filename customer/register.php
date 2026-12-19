@@ -33,10 +33,10 @@
         $pass=$_POST['password'];
         $repass=$_POST['repassword'];
         $address=test_input($_POST['address']);
-        $number=phone_e164($_POST['dial'] ?? '', $_POST['number'] ?? '');
+        $number = trim((string) ($_POST['number'] ?? '')) === '' ? '' : phone_e164($_POST['dial'] ?? '', $_POST['number'] ?? '');
         if ($number === null) {
             $numberErr = 'Numéro de téléphone invalide.';
-        } else {
+        } elseif ($number !== '') {
             $dup = $db->prepare('SELECT COUNT(*) FROM users WHERE contact_info = ? AND phone_verified = 1');
             $dup->execute([$number]);
             if ((int)$dup->fetchColumn() > 0) $numberErr = 'Ce numéro est déjà utilisé.';
@@ -251,7 +251,7 @@
                                 <input name="address" type="text" placeholder="Address" id="addresss" value="<?php if (isset($_POST['address'])) echo $_POST['address']; ?>" required>
                             </div>
                             <div class="form-group">
-                                <label for="phone">Phone Number<span>*</span></label>
+                                <label for="phone">Téléphone (facultatif)</label>
                                 <?php echo render_phone_field($_POST['dial'] ?? '213', $_POST['number'] ?? ''); ?>
                                 <?php if (!empty($numberErr)) echo "<p class=error-form>$numberErr</p>"; ?>
                             </div>

@@ -9,7 +9,7 @@ $q->execute([$uid]);
 $u = $q->fetch(PDO::FETCH_ASSOC);
 if (!$u) { unset($_SESSION['verify_uid']); header('Location: login.php'); exit; }
 
-if ((int)$u['email_verified'] === 1 && (int)$u['phone_verified'] === 1) {
+if ((int)$u['email_verified'] === 1 && (!otp_config()['phone_required'] || (int)$u['phone_verified'] === 1)) {
     unset($_SESSION['verify_uid']);
     header('Location: login.php?verified=1');
     exit;
@@ -47,6 +47,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = $r['error'];
     } elseif ($action === 'code') {
         if (otp_verify($db, $uid, $channel, $_POST['code'] ?? '')) {
+            if ($channel === 'email' && !otp_config()['phone_required']) {
+                unset($_SESSION['verify_uid']);
+                header('Location: login.php?verified=1'); exit;
+            }
             if ($channel === 'email') {
                 // E-mail validé : le SMS part tout de suite.
                 $r = otp_issue($db, $uid, 'phone', $u['contact_info']);

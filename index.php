@@ -1,6 +1,8 @@
 <?php
     require_once __DIR__ . '/includes/stars.php';
     include 'includes/session.php';
+require_once __DIR__ . '/includes/email_gate.php';
+email_gate_handle($db);
 
  try {          
         // 1. Produits les plus vus (par ordre croissant du compteur ou selon votre logique)
@@ -43,6 +45,7 @@
 		<head>
 			<title>shopmeextest Online Store</title>
 			<?php include 'includes/header.php'; ?>
+<?php email_gate_render($db); ?>
 
     <!-- End Header -->
 

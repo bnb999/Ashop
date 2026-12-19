@@ -33,6 +33,8 @@ return [
     'mail_from' => getenv('MAIL_FROM') ?: ($smtp['user'] ?: 'no-reply@ashop.local'),
     'smtp' => $smtp,
     // Mode test : affiche le code à l'écran, UNIQUEMENT quand le site est ouvert sur localhost.
+    // false = seule la vérification e-mail est exigée (téléphone facultatif)
+    'phone_required' => false,
     'dev_mode' => true,
     // Clé secrète qui protège les codes enregistrés en base.
     'secret' => $secret,
