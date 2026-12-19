@@ -55,6 +55,8 @@
 		    if (empty($prodEditErrors) && $cpt == 0) {
 		    	try
 			        {
+			            require_once __DIR__ . '/includes/account_guard.php';
+			            otp_guard_changes($db, $_SESSION['id'], $email, $phone);
 			            $sql = $db->prepare('UPDATE users SET firstname=?, lastname=?, email=?, address=?, contact_info=?, country=?, state=?, address2=?, city=?, postal=? WHERE id=?');
 			            $sql->bindValue(1, $fname);
 			            $sql->bindValue(2, $lname);

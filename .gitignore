@@ -9,3 +9,6 @@ uploads/receipts/*
 
 # Secrets SMTP / SMS locaux
 config/smtp.local.php
+
+# Clé secrète OTP générée localement
+config/otp.secret.php

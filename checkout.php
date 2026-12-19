@@ -111,6 +111,8 @@
                         $_POST['lname'] = str_replace(' ', '',$_POST['lname']);
                         $_POST['phone_num'] = str_replace(' ', '',$_POST['phone_num']);
 
+                        require_once __DIR__ . '/includes/account_guard.php';
+                        otp_guard_changes($db, $_SESSION['id'], $_POST['email'], $_POST['phone_num']);
                         // Update Profile Informations After Checkout...
                         $sql = $db->prepare("UPDATE users SET firstname=?, lastname=?, email=?, contact_info=?, address=?, country=?, state=?, address2=?, city=?, postal=? WHERE id=?");
                         $sql->bindValue(1, $_POST['fname']);
