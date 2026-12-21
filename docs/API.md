@@ -97,6 +97,6 @@ Configuration de la base (facultatif, sinon valeurs XAMPP par défaut) :
 - **HTTPS obligatoire** en production (les jetons circulent dans l'en-tête).
 - **Vérification e-mail** : `auth/register` crée le compte avec `email_verified = 0`, le code se
   reçoit encore sur le site web. Une route `auth/verify` reste à ajouter.
-- **Photos** : le téléchargement est sans limite de débit ; prévoir une compression côté serveur (déjà faite à 800 px).
+- **Photos** : redimensionnées en carré 800 px à l'envoi ; pour un trafic élevé, prévoir un CDN ou des miniatures.
 - **Portefeuille** : les demandes de dépôt / retrait avec reçu ne sont pas encore dans l'API (lecture seule).
 - **Notifications push** (Firebase) : à ajouter pour remplacer le polling.
