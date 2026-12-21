@@ -96,7 +96,7 @@
                         
                             // Redirect user to welcome page
                             
-                            header("location: buyer-dashboard.php?user=$userr");
+                            header("location: ../account.php");
                         }
 
                         // Seller or Both
@@ -128,7 +128,7 @@
                         
                             // Redirect user to welcome page
                             
-                            header("location: ../seller-dashboard.php?user=$userr");}
+                            header("location: ../account.php");}
 
                          } else
                             // Display an error message if password is not valid

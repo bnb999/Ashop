@@ -12,3 +12,4 @@ config/smtp.local.php
 
 # Clé secrète OTP générée localement
 config/otp.secret.php
+uploads/avatars/*

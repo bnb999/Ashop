@@ -1,0 +1,188 @@
+<?php
+/**
+ * Compte unique : acheteur, vendeur, ou les deux. Achats, annonces, ventes, portefeuille et profil.
+ */
+require __DIR__ . '/includes/shell.php';
+require __DIR__ . '/includes/wallet.php';
+require __DIR__ . '/includes/images.php';
+require_once __DIR__ . '/includes/email_gate.php';
+email_gate_handle($db);
+
+$me = (int) $_SESSION['id'];
+$q = $db->prepare('SELECT type, username, firstname, lastname, email, photo FROM users WHERE id = ?');
+$q->execute([$me]);
+$acc = $q->fetch(PDO::FETCH_ASSOC) ?: [];
+$type = (int) ($acc['type'] ?? 0);
+if ($type === 1) { header('Location: admin/admin.php'); exit; }
+if (!in_array($type, [2, 3, 4], true)) { header('Location: index.php'); exit; }
+$isSeller = in_array($type, [2, 4], true);
+$isBuyer = in_array($type, [3, 4], true);
+
+$tabs = [
+    'apercu' => 'Aperçu',
+    'achats' => 'Mes achats',
+    'annonces' => 'Mes annonces',
+    'ventes' => 'Mes ventes',
+    'portefeuille' => 'Portefeuille',
+    'profil' => 'Profil',
+];
+$allowed = array_filter(array_keys($tabs), fn($t) => !($t === 'achats' && !$isBuyer) && !(in_array($t, ['annonces', 'ventes'], true) && !$isSeller));
+$tab = in_array($_GET['tab'] ?? '', $allowed, true) ? $_GET['tab'] : 'apercu';
+$error = '';
+$ok = isset($_GET['ok']);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf();
+    $photo = square_image($_FILES['photo'] ?? [], __DIR__ . '/uploads/avatars', 400);
+    if ($photo) {
+        $db->prepare('UPDATE users SET photo = ? WHERE id = ?')->execute([$photo, $me]);
+        header('Location: account.php?tab=profil&ok=1');
+        exit;
+    }
+    $error = 'Photo invalide : JPG, PNG, WEBP ou GIF, 5 Mo maximum.';
+    $tab = 'profil';
+}
+
+$statusLabel = [1 => 'En attente', 2 => 'Échouée', 3 => 'Remboursée', 4 => 'Terminée'];
+$money = fn($v) => number_format((float) $v, 0, ',', ' ') . ' DA';
+$balance = wallet_balance($db, $me);
+
+$counts = [
+    'ads' => (int) $db->query("SELECT COUNT(*) FROM products WHERE owner_id = $me")->fetchColumn(),
+    'purchases' => (int) $db->query("SELECT COUNT(*) FROM placed_orders WHERE buyer_id = $me")->fetchColumn(),
+    'sales' => (int) $db->query("SELECT COUNT(DISTINCT oi.order_id) FROM orders_items oi JOIN products p ON p.id = oi.product_id WHERE p.owner_id = $me")->fetchColumn(),
+];
+
+$purchases = $isBuyer ? $db->query("SELECT order_id, order_date, order_status, subtotal_amount, currency FROM placed_orders WHERE buyer_id = $me ORDER BY order_id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC) : [];
+$ads = $isSeller ? $db->query("SELECT id, name, price, quantity, photo FROM products WHERE owner_id = $me ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC) : [];
+$sales = $isSeller ? $db->query("SELECT po.order_id, po.order_date, po.order_status, p.name, oi.quantity, p.price FROM orders_items oi JOIN products p ON p.id = oi.product_id JOIN placed_orders po ON po.order_id = oi.order_id WHERE p.owner_id = $me ORDER BY po.order_id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC) : [];
+$transactions = $db->query("SELECT kind, amount, method, status, created_at FROM wallet_transactions WHERE user_id = $me ORDER BY id DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
+
+$role = $isSeller && $isBuyer ? 'Acheteur et vendeur' : ($isSeller ? 'Vendeur' : 'Acheteur');
+$name = trim(($acc['firstname'] ?? '') . ' ' . ($acc['lastname'] ?? '')) ?: ($acc['username'] ?? '');
+$avatar = !empty($acc['photo']) ? 'uploads/avatars/' . rawurlencode($acc['photo']) : '';
+
+shell_header('Mon compte');
+email_gate_render($db);
+?>
+<style>
+.acc-head { display:flex; align-items:center; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
+.avatar { width:72px; height:72px; border-radius:50%; background:#ffc400; display:flex; align-items:center; justify-content:center; overflow:hidden; font-weight:700; font-size:26px; color:#0e0e10; flex:none; }
+.avatar img { width:100%; height:100%; object-fit:cover; }
+.role { color:#6b6b75; font-size:14px; }
+.acc-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
+.acc-tabs a { padding:8px 14px; border-radius:20px; background:#1f1f24; color:#fff; text-decoration:none; font-size:14px; }
+.acc-tabs a.on { background:#ffc400; color:#0e0e10; font-weight:700; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
+.kpi { background:#fff; border:1px solid #e7e4dc; border-radius:10px; padding:16px; }
+.kpi b { display:block; font-size:24px; }
+.kpi span { color:#6b6b75; font-size:13px; }
+.acc-table { width:100%; border-collapse:collapse; background:#fff; }
+.acc-table th, .acc-table td { text-align:left; padding:10px; border-bottom:1px solid #e7e4dc; font-size:14px; vertical-align:middle; }
+.acc-table img { width:56px; height:56px; object-fit:cover; border-radius:8px; }
+.table-wrap { overflow-x:auto; }
+.btn { display:inline-block; background:#ffc400; color:#0e0e10; padding:10px 16px; border-radius:8px; font-weight:700; text-decoration:none; border:0; cursor:pointer; }
+.btn.dark { background:#0e0e10; color:#ffc400; }
+.note { padding:10px 14px; border-radius:8px; margin:0 0 14px; }
+.note.ok { background:#e8f7ee; color:#1e8e4e; }
+.note.err { background:#fde9e7; color:#c8372d; }
+.empty { color:#6b6b75; padding:16px 0; }
+</style>
+
+<div class="acc-head">
+  <div class="avatar"><?php if ($avatar): ?><img src="<?= h($avatar) ?>" alt=""><?php else: ?><?= h(mb_strtoupper(mb_substr($name ?: 'A', 0, 1))) ?><?php endif; ?></div>
+  <div>
+    <div><b><?= h($name) ?></b></div>
+    <div class="role"><?= h($role) ?> · <?= h($acc['email'] ?? '') ?></div>
+  </div>
+</div>
+
+<nav class="acc-tabs">
+  <?php foreach ($allowed as $t): ?>
+    <a href="account.php?tab=<?= h($t) ?>" class="<?= $t === $tab ? 'on' : '' ?>"><?= h($tabs[$t]) ?></a>
+  <?php endforeach; ?>
+</nav>
+
+<?php if ($tab === 'apercu'): ?>
+  <div class="kpis">
+    <div class="kpi"><b><?= $money($balance) ?></b><span>Solde du portefeuille</span></div>
+    <?php if ($isSeller): ?><div class="kpi"><b><?= $counts['ads'] ?></b><span>Annonces</span></div>
+    <div class="kpi"><b><?= $counts['sales'] ?></b><span>Commandes reçues</span></div><?php endif; ?>
+    <?php if ($isBuyer): ?><div class="kpi"><b><?= $counts['purchases'] ?></b><span>Achats</span></div><?php endif; ?>
+  </div>
+  <p>
+    <?php if ($isSeller): ?><a class="btn" href="vendre.php">Déposer une annonce</a><?php endif; ?>
+    <a class="btn dark" href="wallet.php">Déposer ou retirer</a>
+  </p>
+
+<?php elseif ($tab === 'achats'): ?>
+  <div class="table-wrap"><table class="acc-table">
+    <thead><tr><th>Commande</th><th>Date</th><th>Statut</th><th>Montant</th></tr></thead>
+    <tbody>
+    <?php foreach ($purchases as $o): ?>
+      <tr><td>#<?= (int) $o['order_id'] ?></td><td><?= h(substr($o['order_date'], 0, 16)) ?></td>
+          <td><?= h($statusLabel[(int) $o['order_status']] ?? '-') ?></td><td><?= $money($o['subtotal_amount']) ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$purchases): ?><tr><td colspan="4" class="empty">Vous n'avez pas encore fait d'achat.</td></tr><?php endif; ?>
+    </tbody>
+  </table></div>
+
+<?php elseif ($tab === 'annonces'): ?>
+  <p><a class="btn" href="vendre.php">Nouvelle annonce</a></p>
+  <div class="table-wrap"><table class="acc-table">
+    <thead><tr><th>Photo</th><th>Annonce</th><th>Prix</th><th>Quantité</th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($ads as $a): ?>
+      <tr>
+        <td><?php if (!empty($a['photo'])): ?><img src="images/items/<?= h(rawurlencode($a['photo'])) ?>" alt=""><?php endif; ?></td>
+        <td><?= h($a['name']) ?></td><td><?= $money($a['price']) ?></td><td><?= (int) $a['quantity'] ?></td>
+        <td><a href="edit.php?id=<?= (int) $a['id'] ?>">Modifier</a> · <a href="product.php?id=<?= (int) $a['id'] ?>">Voir</a></td>
+      </tr>
+    <?php endforeach; ?>
+    <?php if (!$ads): ?><tr><td colspan="5" class="empty">Aucune annonce pour l'instant.</td></tr><?php endif; ?>
+    </tbody>
+  </table></div>
+
+<?php elseif ($tab === 'ventes'): ?>
+  <div class="table-wrap"><table class="acc-table">
+    <thead><tr><th>Commande</th><th>Date</th><th>Article</th><th>Qté</th><th>Montant</th><th>Statut</th></tr></thead>
+    <tbody>
+    <?php foreach ($sales as $s): ?>
+      <tr><td>#<?= (int) $s['order_id'] ?></td><td><?= h(substr($s['order_date'], 0, 16)) ?></td><td><?= h($s['name']) ?></td>
+          <td><?= (int) $s['quantity'] ?></td><td><?= $money((float) $s['price'] * (int) $s['quantity']) ?></td>
+          <td><?= h($statusLabel[(int) $s['order_status']] ?? '-') ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$sales): ?><tr><td colspan="6" class="empty">Aucune vente pour l'instant.</td></tr><?php endif; ?>
+    </tbody>
+  </table></div>
+
+<?php elseif ($tab === 'portefeuille'): ?>
+  <div class="kpis"><div class="kpi"><b><?= $money($balance) ?></b><span>Solde disponible</span></div></div>
+  <p><a class="btn" href="wallet.php">Déposer ou retirer</a></p>
+  <div class="table-wrap"><table class="acc-table">
+    <thead><tr><th>Opération</th><th>Montant</th><th>Moyen</th><th>Statut</th><th>Date</th></tr></thead>
+    <tbody>
+    <?php foreach ($transactions as $t): ?>
+      <tr><td><?= $t['kind'] === 'deposit' ? 'Dépôt' : 'Retrait' ?></td><td><?= $money($t['amount']) ?></td><td><?= h($t['method']) ?></td>
+          <td><?= h($t['status']) ?></td><td><?= h(substr($t['created_at'], 0, 16)) ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$transactions): ?><tr><td colspan="5" class="empty">Aucune opération pour l'instant.</td></tr><?php endif; ?>
+    </tbody>
+  </table></div>
+
+<?php else: ?>
+  <?php if ($ok): ?><p class="note ok">Photo mise à jour.</p><?php endif; ?>
+  <?php if ($error): ?><p class="note err"><?= h($error) ?></p><?php endif; ?>
+  <form method="post" action="account.php?tab=profil" enctype="multipart/form-data" class="acc-head">
+    <?= csrf_field() ?>
+    <div class="avatar"><?php if ($avatar): ?><img src="<?= h($avatar) ?>" alt=""><?php else: ?><?= h(mb_strtoupper(mb_substr($name ?: 'A', 0, 1))) ?><?php endif; ?></div>
+    <div>
+      <p><input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" required></p>
+      <button class="btn" type="submit">Changer la photo</button>
+    </div>
+  </form>
+  <p><b>Nom :</b> <?= h($name) ?><br><b>Identifiant :</b> <?= h($acc['username'] ?? '') ?><br><b>E-mail :</b> <?= h($acc['email'] ?? '') ?></p>
+  <p><a class="btn dark" href="profile.php">Modifier mes informations</a></p>
+<?php endif; ?>
+
+<?php shell_footer(); ?>

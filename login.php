@@ -88,7 +88,7 @@
                         
                             // Redirect user to welcome page
                             
-                            header("location: " . ((int)$row["type"] === 2 ? "seller-dashboard.php" : "customer/buyer-dashboard.php"));
+                            header("location: account.php");
                         } else
                             // Display an error message if password is not valid
                             

@@ -155,7 +155,7 @@
                                     </div>
                                 </a>
                                 <div class="widget-header1 dropdown">
-                                <a href="http://localhost/shopmeextest/seller-dashboard.php">         
+                                <a href="account.php">         
                                    
                                     <div class="icon">
                                         <i class="fa fa-user"></i>
@@ -172,18 +172,18 @@
                                                             echo '<small class="text-muted"><a                      href="logout.php">Logout</a></small>';
                                                         }
                                                         else if ($_SESSION['type']==3){
-                                                            echo '<div><a href="customer/buyer-dashboard.php?user='.$_SESSION["username"].'">My Account</a><i class="fa fa-angle-down"></i></div>';
+                                                            echo '<div><a href="account.php?u='.$_SESSION["username"].'">My Account</a><i class="fa fa-angle-down"></i></div>';
                                                             echo '<small class="text-muted"><a                      href="logout.php">Logout</a></small>';
                                                         }
                                                         else if ((int)$_SESSION['type']===4){
                                                             $accountName = rawurlencode($_SESSION['username']);
                                                             echo '<div>Mon compte<i class="fa fa-angle-down"></i></div>';
-                                                            echo '<small class="text-muted"><a href="customer/buyer-dashboard.php?user='.$accountName.'">Espace acheteur</a> | <a href="seller-dashboard.php?user='.$accountName.'">Espace vendeur</a></small>';
+                                                            echo '<small class="text-muted"><a href="account.php?u='.$accountName.'">Espace acheteur</a> | <a href="account.php?u='.$accountName.'">Espace vendeur</a></small>';
                                                             echo '<small class="text-muted"><a href="logout.php">Déconnexion</a></small>';
                                                         }
                                                         
                                                         else{
-                                                            echo '<div><a href="seller-dashboard.php?user='.$_SESSION["username"].'">My Account</a><i class="fa fa-angle-down"></i></div>';
+                                                            echo '<div><a href="account.php?u='.$_SESSION["username"].'">My Account</a><i class="fa fa-angle-down"></i></div>';
                                                             echo '<small class="text-muted"><a                      href="logout.php">Logout</a></small>';
                                                         }
 
