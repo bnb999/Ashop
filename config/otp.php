@@ -29,6 +29,8 @@ if ($secret === '') {
 
 return [
     'app_name' => 'Ashop',
+    // Adresse publique du site, utilisée dans les liens envoyés par e-mail.
+    'site_url' => getenv('SITE_URL') ?: 'http://localhost/ashop',
     // Avec Gmail, l'expéditeur doit être l'adresse du compte.
     'mail_from' => getenv('MAIL_FROM') ?: ($smtp['user'] ?: 'no-reply@ashop.local'),
     'smtp' => $smtp,

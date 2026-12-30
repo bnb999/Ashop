@@ -545,8 +545,8 @@
 
 						<div class="newsletter-form">
 							<label for="mailing">Subscribe our newsletter</label>
-							<input type="email" id="mailing" name="email" placeholder="Enter Your E-mail...">
-							<button type="submit" name="subscribe">
+							<form id="newsletter" method="post" action="subscribe.php"></form><input type="email" id="mailing" form="newsletter" required name="email" placeholder="Enter Your E-mail...">
+							<button type="submit" name="subscribe" form="newsletter">
 								<i class="fa fa-envelope"></i>
 								<span>Subscribe</span>
 							</button>
