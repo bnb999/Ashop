@@ -83,7 +83,7 @@ if(isset($_POST['subscribe'])){
      
     // Return response 
     echo json_encode($response); 
-} elseif(if(!empty($_GET['email_verify'])){ 
+} elseif(!empty($_GET['email_verify'])){ 
     $verify_code = $_GET['email_verify']; 
     $con = array( 
         'where' => array( 

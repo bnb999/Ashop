@@ -1,4 +1,6 @@
 <?php
+	require_once __DIR__ . '/../../includes/sanitize.php';
+	clean_post();
 	require_once __DIR__ . '/../../includes/ui.php';
 	include 'includes/connect.php';
 	session_start();

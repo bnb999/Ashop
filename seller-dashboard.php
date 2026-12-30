@@ -563,7 +563,7 @@
                                                                 $rating_3 = 0;
                                                                 $rating_4 = 0;
                                                                 $rating_5 = 0;
-                                                                $stmt = $db->prepare("SELECT *, COUNT(*) AS Somme FROM review LEFT JOIN (SELECT id AS prodIdent, owner_id FROM products) AS products ON review.product_id = products.prodIdent WHERE owner_id = 19 GROUP BY rating ORDER BY rating");
+                                                                $stmt = $db->prepare("SELECT *, COUNT(*) AS Somme FROM review LEFT JOIN (SELECT id AS prodIdent, owner_id FROM products) AS products ON review.product_id = products.prodIdent WHERE owner_id = :userIdentificateur GROUP BY rating ORDER BY rating");
                                                                 try {
                                                                     $stmt->execute(['userIdentificateur'=>$_SESSION['id']]);
                                                                     foreach($stmt as $key) {
@@ -593,7 +593,7 @@
                                                                                 break;
                                                                         }
                                                                     }
-                                                                    $overall_rating = ((($rating_1*1)+($rating_2*2)+($rating_3*3)+($rating_4*4)+($rating_5*5))/$ratings_number);
+                                                                    $overall_rating = ((($rating_1*1)+($rating_2*2)+($rating_3*3)+($rating_4*4)+($rating_5*5))/max(1, $ratings_number));
 
                                                                     $width_overall = number_format((float)(($overall_rating * 92)/4.5), 2, '.', '');
                                                                     
@@ -621,7 +621,7 @@
                                                         </div>
                                                         <div class="rating-list-container">
                                                             <?php
-                                                                $stmt = $db->prepare("SELECT *, COUNT(*) AS Somme FROM review LEFT JOIN (SELECT id AS prodIdent, owner_id FROM products) AS products ON review.product_id = products.prodIdent WHERE owner_id = 19 GROUP BY rating ORDER BY rating DESC");
+                                                                $stmt = $db->prepare("SELECT *, COUNT(*) AS Somme FROM review LEFT JOIN (SELECT id AS prodIdent, owner_id FROM products) AS products ON review.product_id = products.prodIdent WHERE owner_id = :userIdentificateur GROUP BY rating ORDER BY rating DESC");
                                                                 try {
                                                                     $stmt->execute(['userIdentificateur'=>$_SESSION['id']]);
                                                                     foreach($stmt as $val) {
@@ -646,7 +646,7 @@
                                                                     </li>
                                                                 </ul>
                                                                 <div class="total">
-                                                                    <?php echo $val['Somme']; ?> <span class="percentage"><?php echo number_format((float)(($val['Somme']/$ratings_number)*100), 2, '.', ''); ?>%</span>
+                                                                    <?php echo $val['Somme']; ?> <span class="percentage"><?php echo number_format((float)(($val['Somme']/max(1, $ratings_number))*100), 2, '.', ''); ?>%</span>
                                                                 </div>
                                                             </div>
                                                             <?php

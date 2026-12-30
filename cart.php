@@ -10,6 +10,10 @@
     $subtotal = $subTotals = $discount = 0;
     $messageSub = '';
     $messageCoupon = '';
+    if (!empty($_SESSION['stock_error'])) {
+        $messageSub = '<div class="errors" role="alert">' . htmlspecialchars($_SESSION['stock_error'], ENT_QUOTES, 'UTF-8') . '</div>';
+        unset($_SESSION['stock_error']);
+    }
     
     // Vérifier si le panier est vide
     $panier_est_vide = empty($_SESSION['panier']) || count($_SESSION['panier']) === 0;
@@ -100,10 +104,18 @@
                 $id = (int)$id;
                 $quantity = (int)$v;
                  // Always do checks and validation
-                 if ($quantity > 0) {
-                    $stmt = $db->prepare("UPDATE cart SET quantity=? WHERE id=?");
+                 require_once __DIR__ . '/includes/stock.php';
+                 $line = $db->prepare('SELECT product_id FROM cart WHERE id = ? AND user_id = ?');
+                 $line->execute([$id, $_SESSION['id']]);
+                 $productId = $line->fetchColumn();
+                 $problem = $productId === false ? 'Ligne introuvable.' : stock_check($db, $productId, $v);
+                 if ($problem) {
+                    $messageSub = '<div class="errors" role="alert">' . htmlspecialchars($problem, ENT_QUOTES, 'UTF-8') . '</div>';
+                 } else {
+                    $stmt = $db->prepare("UPDATE cart SET quantity=? WHERE id=? AND user_id=?");
                     $stmt->bindValue(1,$quantity, PDO::PARAM_INT);
                     $stmt->bindValue(2,$id, PDO::PARAM_INT);
+                    $stmt->bindValue(3,$_SESSION['id'], PDO::PARAM_INT);
 			        if($stmt->execute()) {
                         $messageSub ='<div class="message" role="alert">Products quantities has been updated.</div>';
 			        } else {

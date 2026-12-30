@@ -226,16 +226,14 @@ if (isset($_POST['hold'])) {
 		$orderStatus = 1;
 		try
         {
-            $sql_status = $db->prepare('UPDATE placed_orders SET order_status=? WHERE order_id=?');
-            $sql_status->bindValue(1, $orderStatus);
-            $sql_status->bindValue(2, $orderID);
-            $sql_status->execute();
+            require_once __DIR__ . '/includes/stock.php';
+            stock_set_status($db, $orderID, $orderStatus);
 
             $prodEditErrors.="<div class='message' role='alert'><strong>Order Status</strong>&nbsp;has been updated!</div>";
         }
-        catch(PDOException $e)
+        catch(Exception $e)
         {
-            echo "Error: " . $e->getMessage();
+            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
         }
 	}
 
@@ -244,16 +242,14 @@ if (isset($_POST['hold'])) {
 		$orderStatus = 2;
 		try
         {
-            $sql_status = $db->prepare('UPDATE placed_orders SET order_status=? WHERE order_id=?');
-            $sql_status->bindValue(1, $orderStatus);
-            $sql_status->bindValue(2, $orderID);
-            $sql_status->execute();
+            require_once __DIR__ . '/includes/stock.php';
+            stock_set_status($db, $orderID, $orderStatus);
 
             $prodEditErrors.="<div class='message' role='alert'><strong>Order Status</strong>&nbsp;has been updated!</div>";
         }
-        catch(PDOException $e)
+        catch(Exception $e)
         {
-            echo "Error: " . $e->getMessage();
+            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
         }
 	}
 
@@ -262,16 +258,14 @@ if (isset($_POST['hold'])) {
 		$orderStatus = 3;
 		try
         {
-            $sql_status = $db->prepare('UPDATE placed_orders SET order_status=? WHERE order_id=?');
-            $sql_status->bindValue(1, $orderStatus);
-            $sql_status->bindValue(2, $orderID);
-            $sql_status->execute();
+            require_once __DIR__ . '/includes/stock.php';
+            stock_set_status($db, $orderID, $orderStatus);
 
             $prodEditErrors.="<div class='message' role='alert'><strong>Order Status</strong>&nbsp;has been updated!</div>";
         }
-        catch(PDOException $e)
+        catch(Exception $e)
         {
-            echo "Error: " . $e->getMessage();
+            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
         }
 	}
 
@@ -280,16 +274,14 @@ if (isset($_POST['hold'])) {
 		$orderStatus = 4;
 		try
         {
-            $sql_status = $db->prepare('UPDATE placed_orders SET order_status=? WHERE order_id=?');
-            $sql_status->bindValue(1, $orderStatus);
-            $sql_status->bindValue(2, $orderID);
-            $sql_status->execute();
+            require_once __DIR__ . '/includes/stock.php';
+            stock_set_status($db, $orderID, $orderStatus);
 
             $prodEditErrors.="<div class='message' role='alert'><strong>Order Status</strong>&nbsp;has been updated!</div>";
         }
-        catch(PDOException $e)
+        catch(Exception $e)
         {
-            echo "Error: " . $e->getMessage();
+            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
         }
 	}
 

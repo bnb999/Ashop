@@ -29,7 +29,11 @@
         
         $sql = "SELECT * FROM users WHERE email = :login OR username= :login";
         
-        if($stmt = $db->prepare($sql)){
+        require_once __DIR__ . '/includes/throttle.php';
+        if (login_blocked($db)) {
+            $passErr = "Trop de tentatives. Réessayez dans 15 minutes.";
+        }
+        elseif($stmt = $db->prepare($sql)){
             
             // Bind variables to the prepared statement as parameters
             
@@ -92,13 +96,13 @@
                         } else
                             // Display an error message if password is not valid
                             
-                            $passErr = "Identifiants invalides ou compte suspendu.";
+                            { login_failed($db); $passErr = "Identifiants invalides ou compte suspendu."; }
                         
                     }
                 } else
                     // Display an error message if username doesn't exist
                     
-                    $emailErr = "No account found with that username.";
+                    { login_failed($db); $emailErr = "No account found with that username."; }
                 
             } else
                 echo "Oops! Something went wrong. Please try again later.";

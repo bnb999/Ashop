@@ -1,4 +1,6 @@
 <?php
+	require_once __DIR__ . '/../../includes/sanitize.php';
+	clean_post();
 	include 'connn.php';
 	session_start();
 

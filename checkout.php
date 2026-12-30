@@ -106,7 +106,12 @@
             if (empty($prodEditErrors) && $cpt == 0) {
                 try
                     {
+                        require_once __DIR__ . '/includes/stock.php';
+                        stock_install($db);
                         $db->beginTransaction();
+                        $lines = stock_reserve_cart($db, $_SESSION['id']);
+                        $subTotal = 0;
+                        foreach ($lines as $l) $subTotal += (float)$l['price'] * (int)$l['quantity'];
                         $_POST['fname'] = str_replace(' ', '',$_POST['fname']);
                         $_POST['lname'] = str_replace(' ', '',$_POST['lname']);
                         $_POST['phone_num'] = str_replace(' ', '',$_POST['phone_num']);
@@ -157,12 +162,10 @@
                         }
                         $orderId = (int)$db->lastInsertId();
 
-                        $sql_2 = $db->prepare('SELECT c.*, p.price AS current_price FROM cart c JOIN products p ON p.id = c.product_id WHERE c.user_id = ?');
-                        $sql_2->bindValue(1, $_SESSION['id']);
-                        $sql_2->execute();
+                        $db->prepare('UPDATE placed_orders SET stock_reserved = 1 WHERE order_id = ?')->execute([$orderId]);
 
-                        foreach($sql_2 as $key) {
-                            $unitPrice = (float)$key['current_price'];
+                        foreach($lines as $key) {
+                            $unitPrice = (float)$key['price'];
                             $lineCommission = round($unitPrice * (int)$key['quantity'] * $commissionPercent / 100, 2);
                             if ($marketplaceMigrationReady) {
                                 $sql_3 = $db->prepare('INSERT INTO orders_items(order_id, product_id, quantity, usedcoupon_code, unit_price, commission_percent, commission_amount) VALUES (?, ?, ?, ?, ?, ?, ?)');
@@ -214,7 +217,14 @@
                         if ($db->inTransaction()) {
                             $db->rollBack();
                         }
-                        echo "Error: " . $e->getMessage();
+                        if ($e instanceof StockError) {
+                            $_SESSION['stock_error'] = $e->getMessage();
+                            $_SESSION['cart'] = $_SESSION['cart'] ?? [];
+                            header('Location: cart.php');
+                            exit();
+                        }
+                        error_log($e->getMessage());
+                        $prodEditErrors .= "<div class='errors' role='alert'>La commande n'a pas pu être enregistrée. Réessayez.</div>";
                     }
             }
     }

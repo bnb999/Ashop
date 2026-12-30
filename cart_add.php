@@ -16,6 +16,13 @@
 
 
 
+	require_once __DIR__ . '/includes/stock.php';
+	if ($problem = stock_check($db, $id, $quantity)) {
+		echo json_encode(['error' => true, 'message' => $problem]);
+		exit;
+	}
+	$quantity = (int)$quantity;
+
 	if(isset($_SESSION['id'])){
 
 		$stmt = $db->prepare("SELECT *, COUNT(*) AS numrows , cart.quantity AS cq FROM cart WHERE user_id=:user_id AND product_id=:product_id");

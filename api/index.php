@@ -6,6 +6,7 @@
  */
 require __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../includes/images.php';
+require_once __DIR__ . '/../includes/sanitize.php';
 require_once __DIR__ . '/../includes/wallet.php';
 
 $db = api_db();
@@ -45,8 +46,8 @@ function h_register(PDO $db): void
     $in = api_input();
     $email = strtolower(api_str($in, 'email', 190));
     $password = (string) ($in['password'] ?? '');
-    $first = api_str($in, 'firstname', 80);
-    $last = api_str($in, 'lastname', 80);
+    $first = clean_label(api_str($in, 'firstname', 80));
+    $last = clean_label(api_str($in, 'lastname', 80));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) api_fail(422, 'validation', 'Adresse e-mail invalide.');
     if (strlen($password) < 8) api_fail(422, 'validation', 'Le mot de passe doit contenir au moins 8 caractères.');
     if ($first === '' || $last === '') api_fail(422, 'validation', 'Prénom et nom sont obligatoires.');
@@ -199,7 +200,7 @@ function h_create_product(PDO $db): void
     $me = api_auth($db);
     if (!in_array((int) $me['type'], [2, 4], true)) api_fail(403, 'not_seller', 'Ce compte ne peut pas publier d’annonces.');
     $in = api_input();
-    $name = api_str($in, 'name', 150);
+    $name = clean_label(api_str($in, 'name', 150));
     $desc = api_str($in, 'description', 5000);
     $price = (float) ($in['price'] ?? 0);
     $qty = (int) ($in['quantity'] ?? 1);

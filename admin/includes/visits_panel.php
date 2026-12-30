@@ -15,7 +15,8 @@ function visits_panel()
 
 
 
-$days = in_array((int) ($_GET['days'] ?? 30), [7, 30, 90, 365], true) ? (int) $_GET['days'] : 30;
+$days = (int) ($_GET['days'] ?? 30);
+$days = in_array($days, [7, 30, 90, 365], true) ? $days : 30;
 $since = "created_at >= NOW() - INTERVAL $days DAY";
 $total = (int) val("SELECT COUNT(*) FROM site_visits WHERE $since");
 $uniques = (int) val("SELECT COUNT(DISTINCT ip_hash) FROM site_visits WHERE $since");

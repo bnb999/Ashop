@@ -18,9 +18,13 @@ if (!$orderId || !in_array($status, [1, 2, 3, 4], true) || strlen($tracking) > 1
 
 $conn = $pdo->open();
 try {
-    $stmt = $conn->prepare('UPDATE placed_orders SET order_status = :status, yalidine_tracking_code = :tracking WHERE order_id = :id');
-    $stmt->execute(['status' => $status, 'tracking' => $tracking !== '' ? $tracking : null, 'id' => $orderId]);
+    require_once __DIR__ . '/../includes/stock.php';
+    stock_set_status($conn, $orderId, $status);
+    $stmt = $conn->prepare('UPDATE placed_orders SET yalidine_tracking_code = :tracking WHERE order_id = :id');
+    $stmt->execute(['tracking' => $tracking !== '' ? $tracking : null, 'id' => $orderId]);
     $_SESSION['success'] = 'Commande et suivi mis à jour.';
+} catch (StockError $e) {
+    $_SESSION['error'] = $e->getMessage();
 } catch (PDOException $e) {
     error_log($e->getMessage());
     $_SESSION['error'] = 'Appliquez la migration 002 avant de modifier le suivi Yalidine.';

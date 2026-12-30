@@ -14,7 +14,8 @@
         if(isset($_SESSION['cart'])){
             foreach($_SESSION['cart'] as $row){
                 if (isset($row['productid'])) {
-                    # code...
+                    require_once __DIR__ . '/includes/stock.php';
+                    if (stock_check($db, $row['productid'], $row['quantity'])) continue;
                 
                     $stmt = $db->prepare("SELECT *, COUNT(*) AS numrows FROM cart WHERE user_id=:user_id AND product_id=:product_id");
                     $stmt->execute(['user_id'=>$user['id'], 'product_id'=>$row['productid']]);
@@ -328,7 +329,7 @@
                                 <h4>Contact</h4>
                                 <p><strong>phone number: </strong><?php echo $owner['contact_info']; ?></p>
                                 <p><strong>email: </strong><a href="mailto:<?php echo $owner['email']?>"><?php echo $owner['email']; ?></a></p>
-                                <p><strong>website: </strong><a target="_blank" href="https://<?php echo $owner['website']?>"><?php echo $owner['website']?></a></p>
+                                <?php if (!empty($owner['website'])): ?><p><strong>website: </strong><a target="_blank" rel="noopener" href="https://<?php echo htmlspecialchars($owner['website'], ENT_QUOTES, 'UTF-8') ?>"><?php echo htmlspecialchars($owner['website'], ENT_QUOTES, 'UTF-8') ?></a></p><?php endif; ?>
                             </div>
 
                             <div class="paneltbs panel-2" id="tab-additional_information" style="display: none;">
