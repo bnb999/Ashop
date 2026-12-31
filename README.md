@@ -40,6 +40,14 @@ La barre latérale se replie sur ordinateur et s'ouvre en menu sur téléphone.
 
 Le lien de mot de passe oublié nécessite l'envoi d'e-mails (`mail()`), rarement configuré avec XAMPP. Sur un serveur en ligne, définissez la variable `APP_URL`. En attendant, l'admin peut changer un mot de passe depuis `user.php`.
 
+## Compte unique, annonces et portefeuille
+
+- Après chaque mise à jour : `php database/install.php` (ou `admin/setup.php`).
+- Un seul compte pour acheter et vendre ; profil modifiable dans `account.php`.
+- Les modifications d'annonce sont validées dans `admin/product_edits.php` (la quantité s'applique tout de suite).
+- Portefeuille : le vendeur est crédité quand l'équipe marque la commande terminée. Le paiement à la livraison ne crédite pas le portefeuille.
+- Newsletter : `SITE_URL` et `SMTP_*` à configurer, puis `database/send_newsletter.php` une fois par jour (cron).
+
 ## À faire (pas encore réalisé)
 
 | Étape | Contenu | Ce qu'il vous faut fournir |
