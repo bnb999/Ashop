@@ -163,6 +163,7 @@ if ($tab !== 'profil') email_gate_render($db);
   </table></div>
 
 <?php elseif ($tab === 'ventes'): ?>
+  <p><a class="btn" href="edit.php?post_type=order">Gérer les commandes</a> <a class="btn" href="edit.php?post_type=review">Avis reçus</a></p>
   <div class="table-wrap"><table class="acc-table">
     <thead><tr><th>Commande</th><th>Date</th><th>Article</th><th>Qté</th><th>Montant</th><th>Statut</th></tr></thead>
     <tbody>

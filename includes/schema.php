@@ -62,6 +62,31 @@ function schema_missing(PDO $db)
     }
     return $missing;
 }
+/** Index des colonnes les plus recherchées : pages plus rapides quand la base grossit. */
+function schema_indexes(PDO $db)
+{
+    $wanted = [
+        'products' => ['owner_id', 'category_id', 'slug'],
+        'orders_items' => ['order_id', 'product_id'],
+        'placed_orders' => ['buyer_id'],
+        'wallet_transactions' => ['user_id'],
+        'cart' => ['user_id'],
+        'users' => ['email'],
+    ];
+    foreach ($wanted as $table => $columns) {
+        try {
+            // Déjà indexée (en première position d'un index) : on ne crée pas de doublon.
+            $have = [];
+            foreach ($db->query("SHOW INDEX FROM `$table`")->fetchAll(PDO::FETCH_ASSOC) as $i) {
+                if ((int) $i['Seq_in_index'] === 1) $have[] = $i['Column_name'];
+            }
+            foreach (array_diff($columns, $have) as $c) $db->exec("ALTER TABLE `$table` ADD INDEX `idx_$c` (`$c`)");
+        } catch (PDOException $e) {
+            error_log("index $table : " . $e->getMessage()); // colonne TEXT ou table absente : sans gravité
+        }
+    }
+}
+
 function schema_repair(PDO $db)
 {
     $errors = [];
@@ -84,6 +109,7 @@ function schema_repair(PDO $db)
     } catch (PDOException $e) {
         $errors[] = $e->getMessage();
     }
+    schema_indexes($db);
     try {
         require_once __DIR__ . '/sanitize.php';
         clean_database($db);
