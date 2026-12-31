@@ -46,6 +46,8 @@ Authorization: Bearer <token>
 | GET | `me` | oui | Profil de l'utilisateur connecté |
 | POST | `my/product` | oui | Modifier son annonce : `id`, et au choix `name`, `description`, `price`, `category_id`, `quantity`, `remove_photo1`, `remove_photo2`, fichiers `photo`, `photo1`, `photo2`. Tout sauf la quantité attend la validation de l'équipe (`pending: true`). |
 | POST | `my/product/delete` | oui | Supprimer son annonce (`id`). Une annonce déjà commandée est seulement retirée de la vente. |
+| POST | `my/orders` | oui | Commander un article : `product_id`, `quantity`, `payment` (`cod` ou `wallet`), `delivery` (`yalidine_manual` ou `pickup`), `notes`. Profil complet exigé. |
+| GET | `wilayas` | non | Liste `code` / `name` des 69 wilayas |
 | POST | `me` | oui | Modifier le profil. Champs facultatifs : `firstname`, `lastname`, `email`, `phone`, `address`, `address2`, `city`, `postal`, `wilaya` (01–69). Changer `email` ou `phone` exige `current_password`. |
 | GET | `categories` | non | Liste des catégories |
 | GET | `products` | non | `q`, `category`, `page`, `per_page` (max 50) |

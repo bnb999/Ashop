@@ -10,6 +10,8 @@ require_once __DIR__ . '/../includes/sanitize.php';
 require_once __DIR__ . '/../includes/wallet.php';
 require_once __DIR__ . '/../includes/profile.php';
 require_once __DIR__ . '/../includes/product_edit.php';
+require_once __DIR__ . '/../includes/sanitize.php';
+require_once __DIR__ . '/../includes/order.php';
 
 $db = api_db();
 api_install($db);
@@ -35,6 +37,8 @@ function api_routes(): array
     'POST my/product/delete' => 'h_delete_product',
     'GET my/sales' => 'h_my_sales',
     'GET my/orders' => 'h_my_orders',
+    'POST my/orders' => 'h_create_order',
+    'GET wilayas' => 'h_wilayas',
     'GET my/wallet' => 'h_wallet',
     'GET chat/threads' => 'h_chat_threads',
     'GET chat/messages' => 'h_chat_messages',
@@ -325,6 +329,27 @@ function h_my_orders(PDO $db): void
             ], $items->fetchAll()),
         ];
     }
+    api_ok($out);
+}
+
+function h_create_order(PDO $db): void
+{
+    $me = api_auth($db);
+    if ((int) $me['type'] === 1) api_fail(403, 'admin_only', 'Les administrateurs utilisent le tableau de bord web.');
+    $in = array_filter(api_input(), 'is_scalar');
+    try {
+        $id = order_create($db, $me, (int) ($in['product_id'] ?? 0), $in['quantity'] ?? 1,
+            (string) ($in['payment'] ?? 'cod'), (string) ($in['delivery'] ?? 'yalidine_manual'), (string) ($in['notes'] ?? ''));
+    } catch (OrderError | StockError | WalletError $e) {
+        api_fail(422, 'validation', $e->getMessage());
+    }
+    api_ok(['order_id' => $id], 201);
+}
+
+function h_wilayas(PDO $db): void
+{
+    $out = [];
+    foreach (algeria_wilayas() as $code => $name) $out[] = ['code' => str_pad((string) $code, 2, '0', STR_PAD_LEFT), 'name' => $name];
     api_ok($out);
 }
 
