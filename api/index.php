@@ -9,6 +9,7 @@ require_once __DIR__ . '/../includes/images.php';
 require_once __DIR__ . '/../includes/sanitize.php';
 require_once __DIR__ . '/../includes/wallet.php';
 require_once __DIR__ . '/../includes/profile.php';
+require_once __DIR__ . '/../includes/product_edit.php';
 
 $db = api_db();
 api_install($db);
@@ -30,6 +31,8 @@ function api_routes(): array
     'GET product' => 'h_product',
     'GET my/products' => 'h_my_products',
     'POST my/products' => 'h_create_product',
+    'POST my/product' => 'h_edit_product',
+    'POST my/product/delete' => 'h_delete_product',
     'GET my/sales' => 'h_my_sales',
     'GET my/orders' => 'h_my_orders',
     'GET my/wallet' => 'h_wallet',
@@ -205,7 +208,31 @@ function h_my_products(PDO $db): void
     $me = api_auth($db);
     $stmt = $db->prepare(PRODUCT_SELECT . ' WHERE p.owner_id = ? ORDER BY p.id DESC LIMIT 100');
     $stmt->execute([(int) $me['id']]);
-    api_ok(array_map('product_row', $stmt->fetchAll()));
+    $edits = product_edit_states($db, (int) $me['id']);
+    api_ok(array_map(function ($p) use ($edits) {
+        $edit = $edits[(int) $p['id']] ?? null;
+        return product_row($p) + [
+            'edit_status' => $edit['status'] ?? null,
+            'edit_reason' => $edit['reason'] ?? '',
+        ];
+    }, $stmt->fetchAll()));
+}
+
+function h_edit_product(PDO $db): void
+{
+    $me = api_auth($db);
+    $in = array_filter(api_input(), 'is_scalar');
+    $r = product_edit_submit($db, (int) ($in['id'] ?? 0), (int) $me['id'], $in, $_FILES);
+    if ($r['error'] !== '') api_fail($r['error'] === 'Annonce introuvable.' ? 404 : 422, 'validation', $r['error']);
+    api_ok(['pending' => $r['pending']]);
+}
+
+function h_delete_product(PDO $db): void
+{
+    $me = api_auth($db);
+    $result = product_remove($db, (int) (api_input()['id'] ?? 0), (int) $me['id']);
+    if ($result === null) api_fail(404, 'not_found', 'Annonce introuvable.');
+    api_ok(['result' => $result]);
 }
 
 function h_create_product(PDO $db): void

@@ -7,6 +7,7 @@ require __DIR__ . '/includes/wallet.php';
 require __DIR__ . '/includes/images.php';
 require_once __DIR__ . '/includes/email_gate.php';
 require __DIR__ . '/includes/profile.php';
+require __DIR__ . '/includes/product_edit.php';
 email_gate_handle($db);
 
 $me = (int) $_SESSION['id'];
@@ -66,7 +67,8 @@ $counts = [
 ];
 
 $purchases = $db->query("SELECT order_id, order_date, order_status, subtotal_amount, currency FROM placed_orders WHERE buyer_id = $me ORDER BY order_id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
-$ads = $db->query("SELECT id, name, price, quantity, photo FROM products WHERE owner_id = $me ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC);
+$edits = product_edit_states($db, $me);
+$ads = $db->query("SELECT id, name, slug, price, quantity, photo FROM products WHERE owner_id = $me ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC);
 $sales = $db->query("SELECT po.order_id, po.order_date, po.order_status, p.name, oi.quantity, p.price FROM orders_items oi JOIN products p ON p.id = oi.product_id JOIN placed_orders po ON po.order_id = oi.order_id WHERE p.owner_id = $me ORDER BY po.order_id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
 $transactions = $db->query("SELECT kind, amount, method, status, created_at FROM wallet_transactions WHERE user_id = $me ORDER BY id DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
 
@@ -141,18 +143,21 @@ if ($tab !== 'profil') email_gate_render($db);
   </table></div>
 
 <?php elseif ($tab === 'annonces'): ?>
+  <?php $messages = ['pending' => 'Modifications envoyées : en attente de validation par l’équipe.', 'saved' => 'Annonce enregistrée.', 'deleted' => 'Annonce supprimée.', 'withdrawn' => 'Annonce déjà commandée : elle est retirée de la vente (stock 0).']; ?>
+  <?php if (isset($messages[$ok])): ?><p class="note ok"><?= h($messages[$ok]) ?></p><?php endif; ?>
   <p><a class="btn" href="vendre.php">Nouvelle annonce</a></p>
   <div class="table-wrap"><table class="acc-table">
-    <thead><tr><th>Photo</th><th>Annonce</th><th>Prix</th><th>Quantité</th><th></th></tr></thead>
+    <thead><tr><th>Photo</th><th>Annonce</th><th>Prix</th><th>Quantité</th><th>État</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($ads as $a): ?>
       <tr>
         <td><?php if (!empty($a['photo'])): ?><img src="images/items/<?= h(rawurlencode($a['photo'])) ?>" alt=""><?php endif; ?></td>
         <td><?= h($a['name']) ?></td><td><?= $money($a['price']) ?></td><td><?= (int) $a['quantity'] ?></td>
-        <td><a href="edit.php?id=<?= (int) $a['id'] ?>">Modifier</a> · <a href="product.php?id=<?= (int) $a['id'] ?>">Voir</a></td>
+        <td><?= ['pending' => 'Modification en attente', 'rejected' => 'Modification refusée'][$edits[$a['id']]['status'] ?? ''] ?? 'En ligne' ?></td>
+        <td><a href="modifier.php?id=<?= (int) $a['id'] ?>">Modifier</a> · <a href="product.php?product=<?= h(rawurlencode($a['slug'])) ?>">Voir</a></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$ads): ?><tr><td colspan="5" class="empty">Aucune annonce pour l'instant.</td></tr><?php endif; ?>
+    <?php if (!$ads): ?><tr><td colspan="6" class="empty">Aucune annonce pour l'instant.</td></tr><?php endif; ?>
     </tbody>
   </table></div>
 

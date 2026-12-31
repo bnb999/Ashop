@@ -57,10 +57,12 @@ function admin_header($title, $active)
     global $admin;
     $unread = 0;
     if (has_column('contact', 'is_read')) $unread = (int)val('SELECT COUNT(*) FROM contact WHERE is_read = 0');
+    $waiting = columns('product_edits') ? (int)val("SELECT COUNT(*) FROM product_edits WHERE status = 'pending'") : 0;
     $menu = [
         'admin' => ['admin.php', 'ti-dashboard', 'Tableau de bord'],
         'users' => ['user.php', 'ti-user', 'Utilisateurs'],
         'products' => ['product.php', 'ti-package', 'Produits'],
+        'edits' => ['product_edits.php', 'ti-check-box', 'Modifications'],
         'categories' => ['category.php', 'ti-layout-grid2', 'Catégories'],
         'orders' => ['orders.php', 'ti-shopping-cart', 'Commandes'],
         'reviews' => ['reviews.php', 'ti-star', 'Avis'],
@@ -75,6 +77,7 @@ function admin_header($title, $active)
     foreach ($menu as $key => $m) {
         echo '<a href="' . $m[0] . '"' . ($key === $active ? ' class="on" aria-current="page"' : '') . '><i class="' . $m[1] . '"></i><span>' . $m[2] . '</span>';
         if ($key === 'messages' && $unread) echo '<b class="badge">' . $unread . '</b>';
+        if ($key === 'edits' && $waiting) echo '<b class="badge">' . $waiting . '</b>';
         echo '</a>';
     }
     echo '<a href="../index.php"><i class="ti-home"></i><span>Voir le site</span></a><a href="../logout.php"><i class="ti-power-off"></i><span>Déconnexion</span></a></nav></aside>';

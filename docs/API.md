@@ -44,6 +44,8 @@ Authorization: Bearer <token>
 | POST | `auth/login` | non | `login` (e-mail ou pseudo), `password`, `device` → `token`, `user` |
 | POST | `auth/logout` | oui | Révoque le jeton courant |
 | GET | `me` | oui | Profil de l'utilisateur connecté |
+| POST | `my/product` | oui | Modifier son annonce : `id`, et au choix `name`, `description`, `price`, `category_id`, `quantity`, `remove_photo1`, `remove_photo2`, fichiers `photo`, `photo1`, `photo2`. Tout sauf la quantité attend la validation de l'équipe (`pending: true`). |
+| POST | `my/product/delete` | oui | Supprimer son annonce (`id`). Une annonce déjà commandée est seulement retirée de la vente. |
 | POST | `me` | oui | Modifier le profil. Champs facultatifs : `firstname`, `lastname`, `email`, `phone`, `address`, `address2`, `city`, `postal`, `wilaya` (01–69). Changer `email` ou `phone` exige `current_password`. |
 | GET | `categories` | non | Liste des catégories |
 | GET | `products` | non | `q`, `category`, `page`, `per_page` (max 50) |

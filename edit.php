@@ -2,6 +2,12 @@
 
 include 'includes/session.php';
 
+// Les annonces se gèrent dans le compte (avec validation des modifications par l'équipe).
+if (isset($_POST['save']) || isset($_POST['delete']) || !in_array($_GET['post_type'] ?? '', ['order', 'review', 'coupon'], true)) {
+    header('Location: account.php?tab=annonces');
+    exit;
+}
+
 $pageTitle = '';
 $breadcrumbSlug = '';
 $breadcrumbName = '';
@@ -53,10 +59,6 @@ $deny = static function () use (&$prodEditErrors) {
     $prodEditErrors = "<div class='errors' role='alert'>Action non autorisée.</div>";
 };
 $ownProduct = 'SELECT 1 FROM products WHERE id = :id AND owner_id = :me';
-if ((isset($_POST['save']) && !$owns($ownProduct, $_POST['prod_id'] ?? 0))
-    || (isset($_POST['delete']) && !$owns($ownProduct, $_POST['productID'] ?? 0))) {
-    $deny();
-}
 if (isset($_POST['hold']) || isset($_POST['failed']) || isset($_POST['refunded']) || isset($_POST['processing'])) {
     // Le statut est partagé par toute la commande : toutes les lignes doivent être à ce vendeur.
     $count = $owns('SELECT COUNT(*), SUM(p.owner_id = :me) FROM orders_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = :id', $_POST['orderID'] ?? 0);
@@ -66,159 +68,6 @@ if (isset($_POST['save_coupon_changes'])
     && (!$owns('SELECT 1 FROM coupons c JOIN products p ON p.id = c.product_id WHERE c.id = :id AND p.owner_id = :me', $_POST['coupon_id'] ?? 0)
         || !$owns($ownProduct, $_POST['product_name'] ?? 0))) {
     $deny();
-}
-
-if (isset($_POST['save']))
-{
-
-    $product_id = $_POST['prod_id'];
-    $product_title = $_POST['prod_name'];
-    $product_slug = $_POST['prod_slug'];
-    $product_cat = $_POST['prod_cat'];
-    $product_inventory = $_POST['stock_status'];
-    $product_price = $_POST['prod_price'];
-    $product_description = $_POST['prod_desc'];
-
-    // Validate Slug
-    $stmt = $db->prepare('SELECT * from products where slug=?');
-    $stmt->bindValue(1, $product_slug);
-    $stmt->execute();
-    $count = $stmt->rowCount();
-
-    $cpt = 0;
-
-    if ($count > 0)
-    {
-        foreach ($stmt as $row)
-        {
-            if ($row['id'] != $product_id)
-            {
-                $cpt += 1;
-            }
-        }
-        if ($cpt != 0)
-        {
-            $prodEditErrors .= "<div class='errors' role='alert'><strong>Slug</strong>&nbsp;you have entered is already taken by another product!</div>";
-        }
-        else
-        {
-            $prodEditErrors = "";
-        }
-    }
-    if ($cpt == 0)
-    {
-        try
-        {
-            $sql = $db->prepare('UPDATE products SET category_id=?, name=?, description=?, price=?, slug=?, quantity=? WHERE id=?');
-            $sql->bindValue(1, $product_cat);
-            $sql->bindValue(2, $product_title);
-            $sql->bindValue(3, $product_description);
-            $sql->bindValue(4, $product_price);
-            $sql->bindValue(5, $product_slug);
-            $sql->bindValue(6, $product_inventory);
-            $sql->bindValue(7, $product_id);
-            if($sql->execute()) {
-                $prodEditErrors .= "<div class='message' role='alert'><strong>".$product_title."'s Infos</strong>&nbsp;has been updated!</div>";
-            }
-        }
-        catch(PDOException $e)
-        {
-            echo "Error: " . $e->getMessage();
-        }
-    }
-
-    if (isset($_FILES['prod_pics']) && array_sum($_FILES['prod_pics']['error']) == 0) {
-        if (count($_FILES['prod_pics']['name']) > 3) {
-            $totalfiles = 3;
-        } else {
-            $totalfiles = count($_FILES['prod_pics']['name']);
-        }
-
-        $cpt_upload_success = 0;
-
-        $target_dir = "images/items/";
-        $picture = '';
-
-        for($i=0; $i<$totalfiles; $i++) {
-            switch ($i) {
-                case 0:
-                    $picture = 'photo';
-                    break;
-
-                case 1:
-                    $picture = 'photo1';
-                    break;
-
-                case 2:
-                    $picture = 'photo2';
-                    break;
-                
-                default:
-                    $picture = 'photo';
-                    break;
-            }
-            $target_file = $target_dir . basename($_FILES["prod_pics"]["name"][$i]);
-            $uploadOk = 1;
-            $imageFileType = strtolower(pathinfo($target_file,PATHINFO_EXTENSION));
-
-            // Check if image file is a actual image or fake image
-                $check = getimagesize($_FILES["prod_pics"]["tmp_name"][$i]);
-                if($check !== false) {
-                    $uploadOk = 1;
-                } else {
-                    $prodEditErrors.="<div class='message' role='alert'><strong>Sorry,</strong>&nbsp;".basename($_FILES["prod_pics"]["name"][$i])." is not an image!</div>";
-                    $uploadOk = 0;
-                }
-
-            // Check if file already exists
-                if (file_exists($target_file)) {
-                    $prodEditErrors.="<div class='errors' role='alert'><strong>Sorry,</strong>&nbsp;".basename($_FILES["prod_pics"]["name"][$i])." already exists in our database!</div>";
-                    $uploadOk = 0;
-                }
-
-            // Check file size
-                if ($_FILES["prod_pics"]["size"][$i] > 2097152) {
-                    $prodEditErrors.="<div class='message' role='alert'><strong>Sorry,</strong>&nbsp;try to upload image file(s) less than 2MB!</div>";
-                    $uploadOk = 0;
-                }
-
-            // Allow certain file formats
-                if($imageFileType != "jpg" && $imageFileType != "png" && $imageFileType != "jpeg" && $imageFileType != "gif" && $imageFileType != "bmp") {
-                    $prodEditErrors.="<div class='message' role='alert'><strong>Sorry,</strong>&nbsp;only JPG, JPEG, PNG, BMP & GIF files are allowed!</div>";
-                    $uploadOk = 0;
-                }
-
-            // Check if $uploadOk is set to 0 by an error
-                    if ($uploadOk == 0) {
-                      $prodEditErrors.="<div class='errors' role='alert'><strong>".ucwords($product_title)."'s Picture</strong>&nbsp; was not updated!</div>";
-                    // if everything is ok, try to upload file
-                    } else {
-                      if (move_uploaded_file($_FILES["prod_pics"]["tmp_name"][$i], $target_file)) {
-                        try
-                            {
-                                $sql = $db->prepare("UPDATE products SET ".$picture."=? WHERE owner_id=? AND id=?");
-                                $sql->bindValue(1, basename($_FILES["prod_pics"]["name"][$i]));
-                                $sql->bindValue(2, $_SESSION['id']);
-                                $sql->bindValue(3, $product_id);
-                                if ($sql->execute()) {
-                                    $cpt_upload_success+=1;
-                                }
-                            }
-                            catch(PDOException $e)
-                            {
-                                echo "Error: " . $e->getMessage();
-                            }
-                      } else {
-                        $prodEditErrors.="<div class='errors' role='alert'><strong>Sorry,</strong>&nbsp;there was an error uploading ".basename($_FILES["prod_pics"]["name"][$i])."!</div>";
-                      }
-                    }
-        }
-        if ($cpt_upload_success == $totalfiles) {
-            $prodEditErrors.="<div class='message' role='alert'><strong>".ucwords($product_title)."'s Picture(s)</strong>&nbsp;has been updated!</div>";
-        }
-    } else {
-        $prodEditErrors.="<div class='errors' role='alert'><strong>Sorry,</strong>&nbsp;File(s) already exists in our database!</div>";
-    }
 }
 
 if (isset($_POST['hold'])) {
@@ -284,22 +133,6 @@ if (isset($_POST['hold'])) {
             $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
         }
 	}
-
-    if (isset($_POST['delete'])) {
-        $productID = $_POST['productID'];
-        $prodName = $_POST['prod_nam'];
-        try
-        {
-            $sql = $db->prepare('DELETE FROM products WHERE id=?');
-            $sql->bindValue(1, $productID);
-            $sql->execute();
-            $prodEditErrors.="<div class='message' role='alert'><strong>".$prodName."</strong>&nbsp;has been deleted!</div>";
-        }
-        catch(PDOException $e)
-        {
-            echo "Error: " . $e->getMessage();
-        }
-    }
 
     if (isset($_POST['save_coupon_changes'])) {
         $couponID = $_POST['coupon_id'];

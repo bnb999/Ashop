@@ -1,5 +1,9 @@
 <?php
     include 'includes/session.php';
+    if (($_GET['post_type'] ?? '') !== 'coupon') {
+        header('Location: vendre.php');
+        exit;
+    }
 
     $pageTitle = '';
     $breadcrumbSlug = '';
