@@ -8,6 +8,7 @@ require __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../includes/images.php';
 require_once __DIR__ . '/../includes/sanitize.php';
 require_once __DIR__ . '/../includes/wallet.php';
+require_once __DIR__ . '/../includes/profile.php';
 
 $db = api_db();
 api_install($db);
@@ -23,6 +24,7 @@ function api_routes(): array
     'POST auth/login' => 'h_login',
     'POST auth/logout' => 'h_logout',
     'GET me' => 'h_me',
+    'POST me' => 'h_update_me',
     'GET categories' => 'h_categories',
     'GET products' => 'h_products',
     'GET product' => 'h_product',
@@ -102,6 +104,17 @@ function h_logout(PDO $db): void
 function h_me(PDO $db): void
 {
     api_ok(api_user_public(api_auth($db)));
+}
+
+function h_update_me(PDO $db): void
+{
+    $me = api_auth($db);
+    $in = array_filter(api_input(), 'is_scalar');
+    $r = profile_update($db, (int) $me['id'], $in);
+    if ($r['error'] !== '') api_fail(422, 'validation', $r['error']);
+    $u = $db->prepare('SELECT * FROM users WHERE id = ?');
+    $u->execute([(int) $me['id']]);
+    api_ok(api_user_public($u->fetch()));
 }
 
 function issue_token(PDO $db, array $user, string $device): array
@@ -198,7 +211,7 @@ function h_my_products(PDO $db): void
 function h_create_product(PDO $db): void
 {
     $me = api_auth($db);
-    if (!in_array((int) $me['type'], [2, 4], true)) api_fail(403, 'not_seller', 'Ce compte ne peut pas publier d’annonces.');
+    if ((int) $me['type'] === 1) api_fail(403, 'admin_only', 'Les administrateurs utilisent le tableau de bord web.');
     $in = api_input();
     $name = clean_label(api_str($in, 'name', 150));
     $desc = api_str($in, 'description', 5000);
@@ -229,6 +242,8 @@ function h_create_product(PDO $db): void
         ->execute([$cat, $name, htmlspecialchars($desc, ENT_QUOTES, 'UTF-8'), $price, $slug, (int) $me['id'], $qty,
             $photos[0], $photos[1] ?? null, $photos[2] ?? null]);
     $id = (int) $db->lastInsertId();
+    // Un acheteur qui publie devient acheteur + vendeur.
+    $db->prepare('UPDATE users SET type = 4 WHERE id = ? AND type = 3')->execute([(int) $me['id']]);
     $stmt = $db->prepare(PRODUCT_SELECT . ' WHERE p.id = ?');
     $stmt->execute([$id]);
     api_ok(product_row($stmt->fetch()), 201);

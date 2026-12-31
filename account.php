@@ -6,6 +6,7 @@ require __DIR__ . '/includes/shell.php';
 require __DIR__ . '/includes/wallet.php';
 require __DIR__ . '/includes/images.php';
 require_once __DIR__ . '/includes/email_gate.php';
+require __DIR__ . '/includes/profile.php';
 email_gate_handle($db);
 
 $me = (int) $_SESSION['id'];
@@ -15,8 +16,6 @@ $acc = $q->fetch(PDO::FETCH_ASSOC) ?: [];
 $type = (int) ($acc['type'] ?? 0);
 if ($type === 1) { header('Location: admin/admin.php'); exit; }
 if (!in_array($type, [2, 3, 4], true)) { header('Location: index.php'); exit; }
-$isSeller = in_array($type, [2, 4], true);
-$isBuyer = in_array($type, [3, 4], true);
 
 $tabs = [
     'apercu' => 'Aperçu',
@@ -26,21 +25,34 @@ $tabs = [
     'portefeuille' => 'Portefeuille',
     'profil' => 'Profil',
 ];
-$allowed = array_filter(array_keys($tabs), fn($t) => !($t === 'achats' && !$isBuyer) && !(in_array($t, ['annonces', 'ventes'], true) && !$isSeller));
+// Un seul compte pour tout : chaque membre peut acheter et vendre.
+$allowed = array_keys($tabs);
 $tab = in_array($_GET['tab'] ?? '', $allowed, true) ? $_GET['tab'] : 'apercu';
 $error = '';
-$ok = isset($_GET['ok']);
+$ok = (string) ($_GET['ok'] ?? '');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
-    $photo = square_image($_FILES['photo'] ?? [], __DIR__ . '/uploads/avatars', 400);
-    if ($photo) {
-        $db->prepare('UPDATE users SET photo = ? WHERE id = ?')->execute([$photo, $me]);
-        header('Location: account.php?tab=profil&ok=1');
-        exit;
-    }
-    $error = 'Photo invalide : JPG, PNG, WEBP ou GIF, 5 Mo maximum.';
     $tab = 'profil';
+    if (($_POST['action'] ?? '') === 'info') {
+        $in = $_POST;
+        if (trim($_POST['number'] ?? '') !== '') $in['phone'] = phone_e164($_POST['dial'] ?? '', $_POST['number']) ?? 'invalide';
+        $r = profile_update($db, $me, $in);
+        if ($r['error'] === '') {
+            if ($r['email_changed']) $_SESSION['email'] = strtolower(trim($_POST['email']));
+            header('Location: account.php?tab=profil&ok=info');
+            exit;
+        }
+        $error = $r['error'];
+    } else {
+        $photo = square_image($_FILES['photo'] ?? [], __DIR__ . '/uploads/avatars', 400);
+        if ($photo) {
+            $db->prepare('UPDATE users SET photo = ? WHERE id = ?')->execute([$photo, $me]);
+            header('Location: account.php?tab=profil&ok=1');
+            exit;
+        }
+        $error = 'Photo invalide : JPG, PNG, WEBP ou GIF, 5 Mo maximum.';
+    }
 }
 
 $statusLabel = [1 => 'En attente', 2 => 'Échouée', 3 => 'Remboursée', 4 => 'Terminée'];
@@ -53,17 +65,18 @@ $counts = [
     'sales' => (int) $db->query("SELECT COUNT(DISTINCT oi.order_id) FROM orders_items oi JOIN products p ON p.id = oi.product_id WHERE p.owner_id = $me")->fetchColumn(),
 ];
 
-$purchases = $isBuyer ? $db->query("SELECT order_id, order_date, order_status, subtotal_amount, currency FROM placed_orders WHERE buyer_id = $me ORDER BY order_id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC) : [];
-$ads = $isSeller ? $db->query("SELECT id, name, price, quantity, photo FROM products WHERE owner_id = $me ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC) : [];
-$sales = $isSeller ? $db->query("SELECT po.order_id, po.order_date, po.order_status, p.name, oi.quantity, p.price FROM orders_items oi JOIN products p ON p.id = oi.product_id JOIN placed_orders po ON po.order_id = oi.order_id WHERE p.owner_id = $me ORDER BY po.order_id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC) : [];
+$purchases = $db->query("SELECT order_id, order_date, order_status, subtotal_amount, currency FROM placed_orders WHERE buyer_id = $me ORDER BY order_id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
+$ads = $db->query("SELECT id, name, price, quantity, photo FROM products WHERE owner_id = $me ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC);
+$sales = $db->query("SELECT po.order_id, po.order_date, po.order_status, p.name, oi.quantity, p.price FROM orders_items oi JOIN products p ON p.id = oi.product_id JOIN placed_orders po ON po.order_id = oi.order_id WHERE p.owner_id = $me ORDER BY po.order_id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
 $transactions = $db->query("SELECT kind, amount, method, status, created_at FROM wallet_transactions WHERE user_id = $me ORDER BY id DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
 
-$role = $isSeller && $isBuyer ? 'Acheteur et vendeur' : ($isSeller ? 'Vendeur' : 'Acheteur');
+$role = 'Acheteur et vendeur';
 $name = trim(($acc['firstname'] ?? '') . ' ' . ($acc['lastname'] ?? '')) ?: ($acc['username'] ?? '');
 $avatar = !empty($acc['photo']) ? 'uploads/avatars/' . rawurlencode($acc['photo']) : '';
 
 shell_header('Mon compte');
-email_gate_render($db);
+// Pas de fenêtre bloquante sur le profil : on doit pouvoir corriger un e-mail mal saisi.
+if ($tab !== 'profil') email_gate_render($db);
 ?>
 <style>
 .acc-head { display:flex; align-items:center; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
@@ -106,12 +119,12 @@ email_gate_render($db);
 <?php if ($tab === 'apercu'): ?>
   <div class="kpis">
     <div class="kpi"><b><?= $money($balance) ?></b><span>Solde du portefeuille</span></div>
-    <?php if ($isSeller): ?><div class="kpi"><b><?= $counts['ads'] ?></b><span>Annonces</span></div>
-    <div class="kpi"><b><?= $counts['sales'] ?></b><span>Commandes reçues</span></div><?php endif; ?>
-    <?php if ($isBuyer): ?><div class="kpi"><b><?= $counts['purchases'] ?></b><span>Achats</span></div><?php endif; ?>
+    <div class="kpi"><b><?= $counts['ads'] ?></b><span>Annonces</span></div>
+    <div class="kpi"><b><?= $counts['sales'] ?></b><span>Commandes reçues</span></div>
+    <div class="kpi"><b><?= $counts['purchases'] ?></b><span>Achats</span></div>
   </div>
   <p>
-    <?php if ($isSeller): ?><a class="btn" href="vendre.php">Déposer une annonce</a><?php endif; ?>
+    <a class="btn" href="vendre.php">Vendre un article</a> <a class="btn" href="index.php">Acheter</a>
     <a class="btn dark" href="wallet.php">Déposer ou retirer</a>
   </p>
 
@@ -171,7 +184,7 @@ email_gate_render($db);
   </table></div>
 
 <?php else: ?>
-  <?php if ($ok): ?><p class="note ok">Photo mise à jour.</p><?php endif; ?>
+  <?php if ($ok !== ''): ?><p class="note ok"><?= $ok === 'info' ? 'Informations enregistrées.' : 'Photo mise à jour.' ?></p><?php endif; ?>
   <?php if ($error): ?><p class="note err"><?= h($error) ?></p><?php endif; ?>
   <form method="post" action="account.php?tab=profil" enctype="multipart/form-data" class="acc-head">
     <?= csrf_field() ?>
@@ -181,8 +194,33 @@ email_gate_render($db);
       <button class="btn" type="submit">Changer la photo</button>
     </div>
   </form>
-  <p><b>Nom :</b> <?= h($name) ?><br><b>Identifiant :</b> <?= h($acc['username'] ?? '') ?><br><b>E-mail :</b> <?= h($acc['email'] ?? '') ?></p>
-  <p><a class="btn dark" href="profile.php">Modifier mes informations</a></p>
+  <?php
+    $q = $db->prepare('SELECT firstname, lastname, email, email_verified, contact_info, address, address2, city, postal, wilaya_code FROM users WHERE id = ?');
+    $q->execute([$me]);
+    $info = $q->fetch(PDO::FETCH_ASSOC);
+    // Après une erreur, on garde ce que la personne a saisi.
+    $val = fn($k) => h($_POST[$k] ?? $info[$k] ?? '');
+    [$dial, $number] = profile_split_phone($info['contact_info']);
+    $wilaya = str_pad((string) ($_POST['wilaya'] ?? $info['wilaya_code']), 2, '0', STR_PAD_LEFT);
+  ?>
+  <p>Identifiant : <b><?= h($acc['username'] ?? '') ?></b>
+    <?php if (!(int) $info['email_verified']): ?> · <a href="account.php">E-mail à vérifier</a><?php endif; ?></p>
+  <form class="card" method="post" action="account.php?tab=profil"><?= csrf_field() ?><input type="hidden" name="action" value="info">
+    <div class="two"><label>Prénom<input name="firstname" maxlength="80" required value="<?= $val('firstname') ?>"></label>
+    <label>Nom<input name="lastname" maxlength="80" required value="<?= $val('lastname') ?>"></label></div>
+    <label>Adresse e-mail<input type="email" name="email" maxlength="190" required value="<?= $val('email') ?>"></label>
+    <label>Téléphone</label><?= str_replace(' required', '', render_phone_field($_POST['dial'] ?? $dial, $_POST['number'] ?? $number)) ?>
+    <label style="margin-top:12px">Adresse<input name="address" maxlength="200" value="<?= $val('address') ?>"></label>
+    <label>Complément d’adresse<input name="address2" maxlength="200" value="<?= $val('address2') ?>"></label>
+    <div class="two"><label>Commune / ville<input name="city" maxlength="100" value="<?= $val('city') ?>"></label>
+    <label>Code postal<input name="postal" maxlength="20" inputmode="numeric" value="<?= $val('postal') ?>"></label></div>
+    <label>Wilaya<select name="wilaya"><option value="">—</option>
+      <?php foreach (require __DIR__ . '/includes/algeria_wilayas.php' as $code => $label): $code = str_pad((string) $code, 2, '0', STR_PAD_LEFT); ?>
+        <option value="<?= h($code) ?>"<?= $code === $wilaya ? ' selected' : '' ?>><?= h($code . ' - ' . $label) ?></option>
+      <?php endforeach; ?></select></label>
+    <label>Mot de passe actuel (seulement pour changer l’e-mail ou le téléphone)<input type="password" name="current_password" autocomplete="current-password"></label>
+    <button class="btn" type="submit">Enregistrer</button>
+  </form>
 <?php endif; ?>
 
 <?php shell_footer(); ?>

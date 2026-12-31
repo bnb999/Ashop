@@ -44,6 +44,7 @@ Authorization: Bearer <token>
 | POST | `auth/login` | non | `login` (e-mail ou pseudo), `password`, `device` → `token`, `user` |
 | POST | `auth/logout` | oui | Révoque le jeton courant |
 | GET | `me` | oui | Profil de l'utilisateur connecté |
+| POST | `me` | oui | Modifier le profil. Champs facultatifs : `firstname`, `lastname`, `email`, `phone`, `address`, `address2`, `city`, `postal`, `wilaya` (01–69). Changer `email` ou `phone` exige `current_password`. |
 | GET | `categories` | non | Liste des catégories |
 | GET | `products` | non | `q`, `category`, `page`, `per_page` (max 50) |
 | GET | `product` | non | `id` : détail, description, note moyenne |
@@ -100,3 +101,5 @@ Configuration de la base (facultatif, sinon valeurs XAMPP par défaut) :
 - **Photos** : redimensionnées en carré 800 px à l'envoi ; pour un trafic élevé, prévoir un CDN ou des miniatures.
 - **Portefeuille** : les demandes de dépôt / retrait avec reçu ne sont pas encore dans l'API (lecture seule).
 - **Notifications push** (Firebase) : à ajouter pour remplacer le polling.
+
+Tout compte non administrateur peut acheter et publier des annonces (`role.buyer` et `role.seller` valent `true`).
