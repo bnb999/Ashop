@@ -64,7 +64,9 @@ function stock_reserve_cart(PDO $db, $userId)
  */
 function stock_set_status(PDO $db, $orderId, $status)
 {
+    require_once __DIR__ . '/wallet.php';
     stock_install($db);
+    wallet_install($db);
     $db->beginTransaction();
     try {
         $q = $db->prepare('SELECT stock_reserved FROM placed_orders WHERE order_id = ? FOR UPDATE');
@@ -83,6 +85,7 @@ function stock_set_status(PDO $db, $orderId, $status)
             }
             $state = $cancel ? 2 : 1;
         }
+        wallet_settle_order($db, $orderId, $status);
         $db->prepare('UPDATE placed_orders SET order_status = ?, stock_reserved = ? WHERE order_id = ?')
            ->execute([(int) $status, $state, (int) $orderId]);
         $db->commit();

@@ -342,6 +342,7 @@ function h_wallet(PDO $db): void
     $stmt->execute([(int) $me['id']]);
     api_ok([
         'balance' => wallet_balance($db, (int) $me['id']),
+        'pending_balance' => wallet_pending_balance($db, (int) $me['id']),
         'currency' => 'DZD',
         'transactions' => array_map(fn($t) => [
             'id' => (int) $t['id'], 'kind' => $t['kind'], 'amount' => (float) $t['amount'],

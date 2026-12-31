@@ -6,11 +6,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $new = ($_POST['action'] ?? '') === 'approve' ? 'approved' : 'rejected';
     // Seules les demandes encore en attente changent : pas de double validation.
-    db()->prepare("UPDATE wallet_transactions SET status = ?, processed_at = NOW() WHERE id = ? AND status = 'pending'")->execute([$new, (int)($_POST['id'] ?? 0)]);
+    db()->prepare("UPDATE wallet_transactions SET status = ?, processed_at = NOW() WHERE id = ? AND status = 'pending' AND kind IN ('deposit','withdraw')")->execute([$new, (int)($_POST['id'] ?? 0)]);
     flash('ok', 'Demande traitée.');
     redirect('wallet.php');
 }
-$list = rows("SELECT t.*, u.firstname, u.lastname, u.email FROM wallet_transactions t LEFT JOIN users u ON u.id = t.user_id ORDER BY t.status = 'pending' DESC, t.id DESC LIMIT 500");
+$list = rows("SELECT t.*, u.firstname, u.lastname, u.email FROM wallet_transactions t LEFT JOIN users u ON u.id = t.user_id WHERE t.kind IN ('deposit','withdraw') ORDER BY t.status = 'pending' DESC, t.id DESC LIMIT 500");
 $status = ['pending' => ['En attente', 'warn'], 'approved' => ['Validé', 'ok'], 'rejected' => ['Refusé', 'no']];
 admin_header('Portefeuilles', 'wallet');
 ?>

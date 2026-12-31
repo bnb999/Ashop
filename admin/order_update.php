@@ -23,7 +23,7 @@ try {
     $stmt = $conn->prepare('UPDATE placed_orders SET yalidine_tracking_code = :tracking WHERE order_id = :id');
     $stmt->execute(['tracking' => $tracking !== '' ? $tracking : null, 'id' => $orderId]);
     $_SESSION['success'] = 'Commande et suivi mis à jour.';
-} catch (StockError $e) {
+} catch (StockError | WalletError $e) {
     $_SESSION['error'] = $e->getMessage();
 } catch (PDOException $e) {
     error_log($e->getMessage());

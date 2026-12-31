@@ -23,6 +23,15 @@
 	}
 	$quantity = (int)$quantity;
 
+	if (isset($_SESSION['id'])) {
+		$own = $db->prepare('SELECT 1 FROM products WHERE id = ? AND owner_id = ?');
+		$own->execute([(int)$id, (int)$_SESSION['id']]);
+		if ($own->fetchColumn()) {
+			echo json_encode(['error' => true, 'message' => 'C’est votre propre annonce.']);
+			exit;
+		}
+	}
+
 	if(isset($_SESSION['id'])){
 
 		$stmt = $db->prepare("SELECT *, COUNT(*) AS numrows , cart.quantity AS cq FROM cart WHERE user_id=:user_id AND product_id=:product_id");

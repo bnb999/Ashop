@@ -63,6 +63,11 @@ if (isset($_POST['hold']) || isset($_POST['failed']) || isset($_POST['refunded']
     // Le statut est partagé par toute la commande : toutes les lignes doivent être à ce vendeur.
     $count = $owns('SELECT COUNT(*), SUM(p.owner_id = :me) FROM orders_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = :id', $_POST['orderID'] ?? 0);
     if (!$count || !$count[0] || (int)$count[0] !== (int)$count[1]) $deny();
+    // Commande payée par portefeuille : seule l'équipe confirme (sinon le vendeur libère son propre gain).
+    elseif ($owns("SELECT 1 FROM placed_orders WHERE order_id = :id AND payment_method = 'wallet' AND :me > 0", $_POST['orderID'] ?? 0)) {
+        $deny();
+        $prodEditErrors = "<div class='errors' role='alert'>Commande payée par portefeuille : son statut est géré par l’équipe.</div>";
+    }
 }
 if (isset($_POST['save_coupon_changes'])
     && (!$owns('SELECT 1 FROM coupons c JOIN products p ON p.id = c.product_id WHERE c.id = :id AND p.owner_id = :me', $_POST['coupon_id'] ?? 0)
@@ -82,7 +87,7 @@ if (isset($_POST['hold'])) {
         }
         catch(Exception $e)
         {
-            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
+            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError || $e instanceof WalletError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
         }
 	}
 
@@ -98,7 +103,7 @@ if (isset($_POST['hold'])) {
         }
         catch(Exception $e)
         {
-            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
+            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError || $e instanceof WalletError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
         }
 	}
 
@@ -114,7 +119,7 @@ if (isset($_POST['hold'])) {
         }
         catch(Exception $e)
         {
-            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
+            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError || $e instanceof WalletError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
         }
 	}
 
@@ -130,7 +135,7 @@ if (isset($_POST['hold'])) {
         }
         catch(Exception $e)
         {
-            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
+            $prodEditErrors.="<div class='errors' role='alert'>".htmlspecialchars($e instanceof StockError || $e instanceof WalletError ? $e->getMessage() : 'Mise à jour impossible.')."</div>";
         }
 	}
 

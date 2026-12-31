@@ -2,6 +2,7 @@
 require __DIR__ . '/includes/shell.php';
 require __DIR__ . '/includes/wallet.php';
 require __DIR__ . '/includes/images.php';
+wallet_install($db);
 
 $methods = ['CCP', 'BaridiMob', 'Virement bancaire'];
 $error = ''; $ok = isset($_GET['ok']);
@@ -45,7 +46,8 @@ $list->execute([$me]);
 $status = ['pending' => 'En attente', 'approved' => 'Validé', 'rejected' => 'Refusé'];
 $options = ''; foreach ($methods as $m) $options .= '<option value="' . h($m) . '">' . h($m) . '</option>';
 ?>
-<div class="card balance"><span>Solde disponible</span><strong><?= h(format_dzd(wallet_balance($db, $me))) ?></strong></div>
+<div class="card balance"><span>Solde disponible</span><strong><?= h(format_dzd(wallet_balance($db, $me))) ?></strong>
+  <?php if ($pending = wallet_pending_balance($db, $me)): ?><span>En attente de livraison : <?= h(format_dzd($pending)) ?></span><?php endif; ?></div>
 <div class="two">
   <form class="card" method="post" enctype="multipart/form-data"><h2>Ajouter de l’argent</h2><?= csrf_field() ?><input type="hidden" name="kind" value="deposit">
     <label>Montant (DA)<input type="number" name="amount" min="500" max="500000" required></label>
@@ -58,6 +60,6 @@ $options = ''; foreach ($methods as $m) $options .= '<option value="' . h($m) . 
     <label>Votre RIP ou numéro CCP<input name="reference" maxlength="100" required></label><button>Demander le retrait</button></form>
 </div>
 <div class="card"><h2>Historique</h2><div class="scroll"><table><tr><th>Date</th><th>Type</th><th>Montant</th><th>Statut</th></tr>
-<?php foreach ($list as $t): ?><tr><td><?= h($t['created_at']) ?></td><td><?= $t['kind'] === 'deposit' ? 'Dépôt' : 'Retrait' ?></td><td><?= h(format_dzd($t['amount'])) ?></td><td><?= h($status[$t['status']] ?? $t['status']) ?></td></tr><?php endforeach; ?>
+<?php foreach ($list as $t): ?><tr><td><?= h($t['created_at']) ?></td><td><?= h(['deposit' => 'Dépôt', 'withdraw' => 'Retrait', 'purchase' => 'Achat', 'sale' => 'Vente'][$t['kind']] ?? $t['kind']) ?></td><td><?= h(format_dzd($t['amount'])) ?></td><td><?= h($status[$t['status']] ?? $t['status']) ?></td></tr><?php endforeach; ?>
 </table></div></div>
 <?php shell_footer(); ?>

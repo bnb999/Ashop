@@ -2,6 +2,8 @@
 
     include 'includes/session.php';
     require_once 'includes/marketplace.php';
+    require_once 'includes/wallet.php';
+    wallet_install($db);
     $wilayas = algeria_wilayas();
     $selectedWilayaCode = '';
     $commissionPercent = get_marketplace_commission($db);
@@ -108,33 +110,35 @@
                     {
                         require_once __DIR__ . '/includes/stock.php';
                         stock_install($db);
+                        // Lectures à jour (solde du portefeuille) pendant la commande.
+                        $db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
                         $db->beginTransaction();
                         $lines = stock_reserve_cart($db, $_SESSION['id']);
                         $subTotal = 0;
                         foreach ($lines as $l) $subTotal += (float)$l['price'] * (int)$l['quantity'];
-                        $_POST['fname'] = str_replace(' ', '',$_POST['fname']);
-                        $_POST['lname'] = str_replace(' ', '',$_POST['lname']);
+                        $_POST['fname'] = trim($_POST['fname']);
+                        $_POST['lname'] = trim($_POST['lname']);
                         $_POST['phone_num'] = str_replace(' ', '',$_POST['phone_num']);
 
                         require_once __DIR__ . '/includes/account_guard.php';
-                        otp_guard_changes($db, $_SESSION['id'], $_POST['email'], $_POST['phone_num']);
+                        // L'e-mail du compte ne change pas ici : seulement dans le profil, avec le mot de passe.
+                        otp_guard_changes($db, $_SESSION['id'], $user['email'], $_POST['phone_num']);
                         // Update Profile Informations After Checkout...
-                        $sql = $db->prepare("UPDATE users SET firstname=?, lastname=?, email=?, contact_info=?, address=?, country=?, state=?, address2=?, city=?, postal=? WHERE id=?");
+                        $sql = $db->prepare("UPDATE users SET firstname=?, lastname=?, contact_info=?, address=?, country=?, state=?, address2=?, city=?, postal=? WHERE id=?");
                         $sql->bindValue(1, $_POST['fname']);
                         $sql->bindValue(2, $_POST['lname']);
-                        $sql->bindValue(3, $_POST['email']);
-                        $sql->bindValue(4, $_POST['phone_num']);
-                        $sql->bindValue(5, $_POST['address-1']);
-                        $sql->bindValue(6, $_POST['country_name']);
+                        $sql->bindValue(3, $_POST['phone_num']);
+                        $sql->bindValue(4, $_POST['address-1']);
+                        $sql->bindValue(5, $_POST['country_name']);
                         $selectedWilayaCode = $_POST['state-province'] ?? '';
                         if (!isset($wilayas[$selectedWilayaCode])) {
                             throw new RuntimeException('Veuillez sélectionner une wilaya algérienne.');
                         }
-                        $sql->bindValue(7, $wilayas[$selectedWilayaCode]);
-                        $sql->bindValue(8, $_POST['address-2']);
-                        $sql->bindValue(9, $_POST['town']);
-                        $sql->bindValue(10, $_POST['zip-code']);
-                        $sql->bindValue(11, $_SESSION['id']);
+                        $sql->bindValue(6, $wilayas[$selectedWilayaCode]);
+                        $sql->bindValue(7, $_POST['address-2']);
+                        $sql->bindValue(8, $_POST['town']);
+                        $sql->bindValue(9, $_POST['zip-code']);
+                        $sql->bindValue(10, $_SESSION['id']);
                         $sql->execute();
                         unset($sql);
                         if ($marketplaceMigrationReady) {
@@ -148,7 +152,7 @@
                             $orderNotes = '';
                         }
 
-                        $payMethod = 'cash on delivery';
+                        $payMethod = ($_POST['pay_meth'] ?? '') === 'wallet' && $marketplaceMigrationReady ? 'wallet' : 'cash on delivery';
                         $deliveryMethod = ($_POST['delivery_method'] ?? '') === 'pickup' ? 'pickup' : 'yalidine_manual';
                         $couponFlag = (!empty($_SESSION['cart']['used_coupons']) && count($_SESSION['cart']['used_coupons']) > 0) ? '1' : '-1';
                         $commissionAmount = round($subTotal * $commissionPercent / 100, 2);
@@ -204,6 +208,7 @@
                             }
                             $sql_3->execute();
                         }
+                        if ($payMethod === 'wallet') wallet_pay_order($db, $orderId, $_SESSION['id']);
                         $_SESSION['totalAmount'] = $subTotal;
                         $sql_4 = $db->prepare("DELETE FROM cart WHERE user_id=:ident");
                         $sql_4->bindParam(':ident', $_SESSION['id'], PDO::PARAM_STR);
@@ -223,8 +228,12 @@
                             header('Location: cart.php');
                             exit();
                         }
-                        error_log($e->getMessage());
-                        $prodEditErrors .= "<div class='errors' role='alert'>La commande n'a pas pu être enregistrée. Réessayez.</div>";
+                        if ($e instanceof WalletError) {
+                            $prodEditErrors .= "<div class='errors' role='alert'>" . htmlspecialchars($e->getMessage()) . "</div>";
+                        } else {
+                            error_log($e->getMessage());
+                            $prodEditErrors .= "<div class='errors' role='alert'>La commande n'a pas pu être enregistrée. Réessayez.</div>";
+                        }
                     }
             }
     }
@@ -301,7 +310,7 @@
                                 <div class="col-401">
                                     <div class="form-group">
                                         <label for="mail">Email Address <span>*</span></label>
-                                        <input id="mail" name="email" type="email" placeholder="" value="<?php echo $email; ?>" required>
+                                        <input id="mail" name="email" type="email" readonly placeholder="" value="<?php echo $email; ?>" required>
                                         <p class="error"></p>
                                     </div>
                                 </div>
@@ -669,10 +678,12 @@
                                 <h2>Payments</h2>
                                 <div class="content">
                                     <div class="checkbox">
-                                        <label for="cashdel" class="float-left custom-control custom-checkbox pay-meth">
-                                            <input id="cashdel" type="checkbox" class="custom-control-input" name="pay_meth" value="cash on delivery" checked required>
-                                            <div class="custom-control-label"> Cash On Delivery</div>
-                                        </label>
+                                        <label><input type="radio" name="pay_meth" value="cash on delivery" checked> Paiement à la livraison</label>
+                                    </div>
+                                    <?php $walletBalance = wallet_balance($db, $_SESSION['id']); ?>
+                                    <div class="checkbox">
+                                        <label><input type="radio" name="pay_meth" value="wallet"<?= $walletBalance < $subTotal ? ' disabled' : '' ?>> Mon portefeuille (solde : <?= number_format($walletBalance, 2, ',', ' ') ?> DA)</label>
+                                        <?php if ($walletBalance < $subTotal): ?><small><a href="wallet.php">Ajouter de l’argent</a></small><?php endif; ?>
                                     </div>
                                     <div class="checkbox payment-coming-soon">
                                         <label><input type="checkbox" disabled> Carte Edahabia — bientôt disponible après activation du prestataire de paiement.</label>

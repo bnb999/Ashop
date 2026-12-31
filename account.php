@@ -59,6 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $statusLabel = [1 => 'En attente', 2 => 'Échouée', 3 => 'Remboursée', 4 => 'Terminée'];
 $money = fn($v) => number_format((float) $v, 0, ',', ' ') . ' DA';
 $balance = wallet_balance($db, $me);
+$pending = wallet_pending_balance($db, $me);
 
 $counts = [
     'ads' => (int) $db->query("SELECT COUNT(*) FROM products WHERE owner_id = $me")->fetchColumn(),
@@ -69,7 +70,7 @@ $counts = [
 $purchases = $db->query("SELECT order_id, order_date, order_status, subtotal_amount, currency FROM placed_orders WHERE buyer_id = $me ORDER BY order_id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
 $edits = product_edit_states($db, $me);
 $ads = $db->query("SELECT id, name, slug, price, quantity, photo FROM products WHERE owner_id = $me ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC);
-$sales = $db->query("SELECT po.order_id, po.order_date, po.order_status, p.name, oi.quantity, p.price FROM orders_items oi JOIN products p ON p.id = oi.product_id JOIN placed_orders po ON po.order_id = oi.order_id WHERE p.owner_id = $me ORDER BY po.order_id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
+$sales = $db->query("SELECT po.order_id, po.order_date, po.order_status, po.payment_method, p.name, oi.quantity, COALESCE(oi.unit_price, p.price) price FROM orders_items oi JOIN products p ON p.id = oi.product_id JOIN placed_orders po ON po.order_id = oi.order_id WHERE p.owner_id = $me ORDER BY po.order_id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
 $transactions = $db->query("SELECT kind, amount, method, status, created_at FROM wallet_transactions WHERE user_id = $me ORDER BY id DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
 
 $role = 'Acheteur et vendeur';
@@ -168,20 +169,21 @@ if ($tab !== 'profil') email_gate_render($db);
     <?php foreach ($sales as $s): ?>
       <tr><td>#<?= (int) $s['order_id'] ?></td><td><?= h(substr($s['order_date'], 0, 16)) ?></td><td><?= h($s['name']) ?></td>
           <td><?= (int) $s['quantity'] ?></td><td><?= $money((float) $s['price'] * (int) $s['quantity']) ?></td>
-          <td><?= h($statusLabel[(int) $s['order_status']] ?? '-') ?></td></tr>
+          <td><?= h($statusLabel[(int) $s['order_status']] ?? '-') ?><?= $s['payment_method'] === 'wallet' ? ' · payée par portefeuille' : '' ?></td></tr>
     <?php endforeach; ?>
     <?php if (!$sales): ?><tr><td colspan="6" class="empty">Aucune vente pour l'instant.</td></tr><?php endif; ?>
     </tbody>
   </table></div>
 
 <?php elseif ($tab === 'portefeuille'): ?>
-  <div class="kpis"><div class="kpi"><b><?= $money($balance) ?></b><span>Solde disponible</span></div></div>
+  <div class="kpis"><div class="kpi"><b><?= $money($balance) ?></b><span>Solde disponible</span></div>
+    <div class="kpi"><b><?= $money($pending) ?></b><span>En attente de livraison</span></div></div>
   <p><a class="btn" href="wallet.php">Déposer ou retirer</a></p>
   <div class="table-wrap"><table class="acc-table">
     <thead><tr><th>Opération</th><th>Montant</th><th>Moyen</th><th>Statut</th><th>Date</th></tr></thead>
     <tbody>
     <?php foreach ($transactions as $t): ?>
-      <tr><td><?= $t['kind'] === 'deposit' ? 'Dépôt' : 'Retrait' ?></td><td><?= $money($t['amount']) ?></td><td><?= h($t['method']) ?></td>
+      <tr><td><?= h(['deposit' => 'Dépôt', 'withdraw' => 'Retrait', 'purchase' => 'Achat', 'sale' => 'Vente'][$t['kind']] ?? $t['kind']) ?></td><td><?= $money($t['amount']) ?></td><td><?= h($t['method']) ?></td>
           <td><?= h($t['status']) ?></td><td><?= h(substr($t['created_at'], 0, 16)) ?></td></tr>
     <?php endforeach; ?>
     <?php if (!$transactions): ?><tr><td colspan="5" class="empty">Aucune opération pour l'instant.</td></tr><?php endif; ?>

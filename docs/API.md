@@ -54,7 +54,7 @@ Authorization: Bearer <token>
 | POST | `my/products` | oui (vendeur) | Publier une annonce, multipart : `name`, `description`, `price`, `quantity`, `category_id`, `photos[]` (1 à 3 images) |
 | GET | `my/sales` | oui (vendeur) | Ventes de mes annonces |
 | GET | `my/orders` | oui | Mes achats, avec articles et statut |
-| GET | `my/wallet` | oui | Solde et dernières transactions |
+| GET | `my/wallet` | oui | `balance` (disponible), `pending_balance` (ventes en attente de livraison) et opérations : `deposit`, `withdraw`, `purchase`, `sale` |
 | GET | `chat/threads` | oui | Mes conversations, avec messages non lus |
 | GET | `chat/messages` | oui | `product_id`, `with` (id de l'autre), `since_id` |
 | POST | `chat/messages` | oui | JSON : `product_id`, `to`, `body` |

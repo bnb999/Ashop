@@ -40,7 +40,7 @@ function schema_definition()
             'created_at' => 'DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP'],
         'password_resets' => ['token_hash' => 'CHAR(64) NOT NULL PRIMARY KEY', 'email' => 'VARCHAR(255) NOT NULL', 'expires_at' => 'DATETIME NOT NULL'],
         'wallet_transactions' => ['id' => null, 'user_id' => 'INT NOT NULL', 'kind' => 'VARCHAR(10) NOT NULL', 'amount' => 'DECIMAL(12,2) NOT NULL',
-            'method' => 'VARCHAR(30) NOT NULL', 'reference' => "VARCHAR(100) NOT NULL DEFAULT ''", 'receipt' => 'VARCHAR(100) DEFAULT NULL',
+            'method' => 'VARCHAR(30) NOT NULL', 'reference' => "VARCHAR(100) NOT NULL DEFAULT ''", 'receipt' => 'VARCHAR(100) DEFAULT NULL', 'order_id' => 'INT DEFAULT NULL',
             'status' => "VARCHAR(10) NOT NULL DEFAULT 'pending'", 'created_at' => 'DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP', 'processed_at' => 'DATETIME DEFAULT NULL'],
         'chat_messages' => ['id' => null, 'product_id' => 'INT NOT NULL', 'sender_id' => 'INT NOT NULL', 'receiver_id' => 'INT NOT NULL', 'body' => 'TEXT NOT NULL',
             'created_at' => 'DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP', 'read_at' => 'DATETIME DEFAULT NULL'],
