@@ -6,12 +6,7 @@
 require_once __DIR__ . '/sanitize.php';
 require_once __DIR__ . '/otp.php';
 require_once __DIR__ . '/throttle.php';
-
-/** Même hachage que le reste du site, pour vérifier le mot de passe actuel. */
-function profile_password_hash($password)
-{
-    return sha1(@filter_var($password . '^%r8yuyg', FILTER_SANITIZE_STRING));
-}
+require_once __DIR__ . '/password.php';
 
 /** "+213550000000" ou "0550000000" -> +E.164, ou null si invalide. */
 function profile_phone($phone)
@@ -90,7 +85,7 @@ function profile_update(PDO $db, $uid, array $in)
     // Quelqu'un qui trouve une session ouverte ne doit pas pouvoir prendre le compte.
     if ($emailChanged || $phoneChanged) {
         if (login_blocked($db)) return $fail('Trop de tentatives. Réessayez dans 15 minutes.');
-        if (!hash_equals((string) $cur['password'], profile_password_hash((string) ($in['current_password'] ?? '')))) {
+        if (!pw_verify((string) ($in['current_password'] ?? ''), $cur['password'])) {
             login_failed($db);
             return $fail('Pour changer l’e-mail ou le téléphone, saisissez votre mot de passe actuel.');
         }

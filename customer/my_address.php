@@ -1,5 +1,6 @@
 <?php
     include 'includes/session.php';
+    require_once __DIR__ . '/../includes/password.php';
     
     if(isset($_SESSION["loggedin"]) && $_SESSION["loggedin"] === true) {
         $getUser = $db->prepare("SELECT * FROM users WHERE email = ?");
@@ -141,9 +142,7 @@
 
             $password = $info["password"];
             $pass=$_POST['password_current'];
-            $salt="^%r8yuyg";//create our salt; salt is special String added to password // way of encrption on database;
-            $pass = sha1(filter_var($pass.$salt, FILTER_SANITIZE_STRING));// sha1 function to transform the password into long String; known as hashing method;
-            if($pass==$password){
+            if(pw_verify($pass, $password)){
                 
                 if(empty($_POST['password_1']) OR empty($_POST['password_2'])){
                     $msg="Please fill all the fields";
@@ -153,8 +152,7 @@
                 
                 else if($_POST['password_1']==$_POST['password_2']) {
                      $pass=$_POST['password_1'];
-                     $salt="^%r8yuyg";
-                     $pass = sha1(filter_var($pass.$salt, FILTER_SANITIZE_STRING));
+                     $pass = pw_hash($db, $pass);
                      $stmt=$db->prepare('UPDATE users set password=? where email=?');
                      if ($stmt->execute(array($pass,$emailid)))
                         echo "<script>alert('Password updated success.');</script>";

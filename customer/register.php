@@ -1,6 +1,7 @@
 <?php
     
     include 'includes/session.php';
+    require_once __DIR__ . '/../includes/password.php';
     require_once __DIR__ . '/../includes/otp.php';
     // Check if the user is already logged in, if yes then redirect him to welcome page
     if(isset($_SESSION["loggedin"]) && $_SESSION["loggedin"] === true){
@@ -99,8 +100,7 @@
         
         if (empty($emailInsErr) && empty($repassErr) && empty($numberErr)){
 
-            $salt="^%r8yuyg";//create our salt; salt is special String added to password // way of encrption on database;
-            $pass = sha1(filter_var($pass.$salt, FILTER_SANITIZE_STRING));// sha1 function to transform the password into long String; known as hashing method;
+            $pass = pw_hash($db, $pass);
             $sql="insert into users (username,email,password,type,firstname,lastname,address,contact_info,gender,email_verified,phone_verified) values(?,?,?,?,?,?,?,?,?,0,0)";
             $stmt = $db->prepare($sql);
             if ($typeidString=="Seller") {

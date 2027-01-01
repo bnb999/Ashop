@@ -1,5 +1,6 @@
 <?php
 include 'includes/session.php';
+require_once __DIR__ . '/../includes/password.php';
 require_once 'includes/layout.php';
 
 $roles = [2 => 'Vendeur', 3 => 'Acheteur', 4 => 'Acheteur + vendeur'];
@@ -22,8 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'address' => trim($_POST['address'] ?? ''), 'contact_info' => trim($_POST['contact_info'] ?? ''),
             ];
             if (has_column('users', 'wilaya_code')) $data['wilaya_code'] = isset(algeria_wilayas()[$_POST['wilaya_code'] ?? '']) ? $_POST['wilaya_code'] : null;
-            // Même format que la page de connexion du site.
-            if ($password !== '') $data['password'] = sha1(filter_var($password . '^%r8yuyg', FILTER_SANITIZE_STRING));
+            if ($password !== '') $data['password'] = pw_hash($db, $password);
             if ($id) {
                 $set = implode(', ', array_map(fn($k) => "`$k` = :$k", array_keys($data)));
                 db()->prepare("UPDATE users SET $set WHERE id = :id AND type <> 1")->execute($data + ['id' => $id]);

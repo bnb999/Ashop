@@ -68,7 +68,7 @@ function h_register(PDO $db): void
     $username = preg_replace('/[^a-z0-9]/', '', strtolower(strstr($email, '@', true))) . random_int(1000, 9999);
     $db->prepare("INSERT INTO users (username, email, password, type, firstname, lastname, email_verified, phone_verified)
         VALUES (?, ?, ?, 3, ?, ?, 0, 1)")
-        ->execute([$username, $email, api_password_hash($password), $first, $last]);
+        ->execute([$username, $email, pw_hash($db, $password), $first, $last]);
     $id = (int) $db->lastInsertId();
     $user = $db->prepare('SELECT * FROM users WHERE id = ?');
     $user->execute([$id]);
@@ -92,12 +92,13 @@ function h_login(PDO $db): void
     $stmt = $db->prepare('SELECT * FROM users WHERE (email = ? OR username = ?) LIMIT 1');
     $stmt->execute([$login, $login]);
     $user = $stmt->fetch();
-    if (!$user || !hash_equals((string) $user['password'], api_password_hash($password))) {
+    if (!$user || !pw_verify($password, $user['password'])) {
         $db->prepare('INSERT INTO api_login_attempts (ip_hash) VALUES (?)')->execute([$ipHash]);
         api_fail(401, 'bad_credentials', 'Identifiant ou mot de passe incorrect.');
     }
     if ((int) $user['is_suspended'] === 1) api_fail(403, 'suspended', 'Ce compte est suspendu.');
     if ((int) $user['type'] === 1) api_fail(403, 'admin_only', 'Les administrateurs utilisent le tableau de bord web.');
+    pw_upgrade($db, $user['id'], $password, $user['password']);
 
     api_ok(issue_token($db, $user, (string) ($in['device'] ?? 'app')));
 }

@@ -1,5 +1,6 @@
 <?php
 	include 'includes/session.php';
+    require_once __DIR__ . '/../includes/password.php';
 	$token = (string)($_GET['token'] ?? '');
 	$email = '';
 	try {
@@ -20,8 +21,7 @@
 		} elseif ($password !== ($_POST['confirmpassword'] ?? '')) {
 			$msg = 'Les mots de passe ne correspondent pas.';
 		} else {
-			// Format attendu par la page de connexion actuelle.
-			$hash = sha1(filter_var($password . '^%r8yuyg', FILTER_SANITIZE_STRING));
+			$hash = pw_hash($db, $password);
 			$db->prepare('UPDATE users SET password = ? WHERE email = ?')->execute([$hash, $email]);
 			$db->prepare('DELETE FROM password_resets WHERE email = ?')->execute([$email]);
 			header('Location: login.php');

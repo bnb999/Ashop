@@ -1,6 +1,7 @@
 <?php
 
     include 'includes/session.php';
+    require_once __DIR__ . '/../includes/password.php';
     
     
     // Check if the user is already logged in, if yes then redirect him to Accueil page
@@ -20,9 +21,7 @@
         
        
         $login= trim($_POST["login"]);//trim function removes whitespaces;
-        $salt="^%r8yuyg";//create our salt; salt is String added to password // way of encrption on database;
-        $pass = sha1(filter_var($_POST["password"].$salt, FILTER_SANITIZE_STRING));// sha1 function to transform the password into long String; known as hashing method;
-        //$pass= $_POST["password"];
+        $pass = (string) ($_POST['password'] ?? '');
         
         //Check if user exist in DataBase
         
@@ -55,7 +54,8 @@
                         $email = $row["email"];
                         $userr=$row["username"];
                         $password = $row["password"];
-                        if($pass===$password && empty($row['is_suspended'])){
+                        if(pw_verify($pass, $password) && empty($row['is_suspended'])){
+                            pw_upgrade($db, $row['id'], $pass, $password);
 
                             // Admin
 

@@ -42,6 +42,7 @@ Le lien de mot de passe oublié nécessite l'envoi d'e-mails (`mail()`), raremen
 
 ## Compte unique, annonces et portefeuille
 
+- Mots de passe : `password_hash()` ; les anciens comptes (SHA-1) sont convertis à leur prochaine connexion. Mettez à jour tout le code en une fois : une ancienne version du site ne saurait plus les vérifier.
 - Après chaque mise à jour : `php database/install.php` (ou `admin/setup.php`).
 - Un seul compte pour acheter et vendre ; profil modifiable dans `account.php`.
 - Les modifications d'annonce sont validées dans `admin/product_edits.php` (la quantité s'applique tout de suite).
@@ -52,7 +53,7 @@ Le lien de mot de passe oublié nécessite l'envoi d'e-mails (`mail()`), raremen
 
 | Étape | Contenu | Ce qu'il vous faut fournir |
 |---|---|---|
-| 1. Comptes | `password_hash()`, vérification e-mail et téléphone par OTP, choix de l'indicatif pays | Compte SMTP et fournisseur SMS (payant) |
+| 1. Comptes | Vérification e-mail et téléphone par OTP, choix de l'indicatif pays | Compte SMTP et fournisseur SMS (payant) |
 | 2. Identité | Envoi carte d'identité ou passeport, validation par l'équipe puis par un service IA | Service de vérification, déclaration pour les données personnelles (loi 18-07) |
 | 3. Échanges | Chat acheteur et vendeur, offres de prix, litiges et retours | |
 | 4. Argent | Solde vendeur, virements, frais de livraison, stock décrémenté, coupons déduits du total | Contrats transporteur et paiement, registre de commerce |

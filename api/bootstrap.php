@@ -5,6 +5,8 @@
  */
 declare(strict_types=1);
 
+require_once __DIR__ . '/../includes/password.php';
+
 // Les anciennes fonctions de hachage (filter_var) émettent des avis de dépréciation : on les masque ici.
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_WARNING);
 ini_set('display_errors', '0');
@@ -118,12 +120,6 @@ function api_auth(PDO $db): array
     if (!$user) api_fail(401, 'unauthorized', 'Session expirée, reconnectez-vous.');
     $db->prepare("UPDATE api_tokens SET last_used_at = NOW() WHERE token_hash = ?")->execute([hash('sha256', $token)]);
     return $user;
-}
-
-/** Hash identique à celui du site (compatibilité avec les comptes existants). */
-function api_password_hash(string $password): string
-{
-    return sha1(@filter_var($password . '^%r8yuyg', FILTER_SANITIZE_STRING));
 }
 
 function api_user_public(array $u): array
